@@ -10,6 +10,7 @@ A Chrome extension saves the replay, console errors, network calls and steps in 
 [![CI](https://github.com/arif-js/reportthebug/actions/workflows/ci.yml/badge.svg)](https://github.com/arif-js/reportthebug/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![MCP](https://img.shields.io/badge/MCP-server-8A2BE2)](https://modelcontextprotocol.io)
+[![Glama](https://glama.ai/mcp/servers/arif-js/reportthebug/badges/score.svg)](https://glama.ai/mcp/servers/arif-js/reportthebug)
 [![Node](https://img.shields.io/node/v/reportthebug-mcp)](https://nodejs.org)
 
 [What it does](#what-it-does) · [Use it](#use-it) · [For AI agents](#for-ai-agents) · [Packages](#packages) · [Develop](#develop) · [Docs](#docs)
