@@ -8,7 +8,7 @@ This is the single source of agent instructions for every tool. `CLAUDE.md` and 
 
 ## 1. What this is
 
-reportthebug is a Chrome extension that turns a bug into one complete report in one click: replay, console errors, network calls, steps and device details, saved as one offline HTML file or a GitHub or Linear issue, with secrets masked. An MCP server lets AI agents read reports and find the cause. It also hosts the shared capture packages that clickspec uses. Stage: version 1 built, not released yet. Stack: TypeScript, pnpm workspaces, Chrome Manifest V3 extension (React, Raditail, Tailwind 3, built with esbuild), rrweb, fflate, zod (zod/mini in the shared packages and the report file), the official MCP TypeScript SDK, Vitest, Playwright.
+reportthebug is a Chrome extension that turns a bug into one complete report in one click: replay, console errors, network calls, steps and device details, saved as one offline HTML file or a GitHub or Linear issue, with secrets masked. An MCP server lets AI agents read reports and find the cause. It also hosts the shared capture packages that clickspec uses. Stage: version 1 built. Stack: TypeScript, pnpm workspaces, Chrome Manifest V3 extension (React, Raditail, Tailwind 3, built with esbuild), rrweb, fflate, zod (zod/mini in the shared packages and the report file), the official MCP TypeScript SDK, Vitest, Playwright.
 
 ## 2. Source of truth docs
 
@@ -52,7 +52,7 @@ Build the extension (load `packages/extension-reporter/build` as an unpacked ext
 pnpm --filter @reportthebug/extension-reporter build
 ```
 
-Pack the shared packages for other projects before they are on npm:
+Pack the shared packages to try them in another project:
 
 ```
 pnpm pack:shared
@@ -60,8 +60,8 @@ pnpm pack:shared
 
 ## 4. Architecture map
 
-- `packages/bundle-schema/`: shared versioned bundle format, zod/mini (published to npm later, also used by clickspec)
-- `packages/capture-core/`: shared capture of steps with locators, DOM changes (rrweb), network, console, layout shifts, masking, the rolling buffer with IndexedDB chunks, bundle assembly, the redaction scan, zip and inline formats (published to npm later, also used by clickspec)
+- `packages/bundle-schema/`: shared versioned bundle format, zod/mini (published to npm, also used by clickspec)
+- `packages/capture-core/`: shared capture of steps with locators, DOM changes (rrweb), network, console, layout shifts, masking, the rolling buffer with IndexedDB chunks, bundle assembly, the redaction scan, zip and inline formats (published to npm, also used by clickspec)
 - `packages/report-tools/`: opens reports and answers questions about them (summary, source mapped errors, failed requests, timeline, suspects, Markdown, issue drafts). Used by the viewer, the extension and the MCP server
 - `packages/report-viewer/`: builds the single file HTML report; `src/runtime/` is the viewer itself (plain TypeScript, no framework, so captured text is only ever set as text), bundled by `scripts/build-runtime.mjs` into `src/generated/runtime.ts` (not committed)
 - `packages/integrations/`: GitHub and Linear clients with the offline guard; `test/mock-servers.ts` imitates both APIs for tests
@@ -92,7 +92,6 @@ Packages point their `exports` at `src` through a `source` condition, so tests a
 
 ## 7. Release, deploy and store sync
 
-- Not released yet.
 - Release pipeline: `.github/workflows/release.yml` runs only on a `v*` tag and publishes to npm through OIDC Trusted Publishing, then calls `.github/workflows/mcp-registry.yml`. `scripts/check-release.mjs` (run in CI) checks that every published package and `server.json` carry one version; with `--publish` it also refuses what cannot be published yet.
 - Glama: `Dockerfile` builds and starts `reportthebug-mcp` over stdio and `glama.json` names `arif-js` as maintainer. The `Glama image` workflow (`.github/workflows/glama.yml`, every push on any branch) builds the image and runs `scripts/mcp-smoke.sh`; keep both passing whenever the MCP package or its build changes.
 - npm names: published packages are unscoped (`reportthebug-bundle-schema`, `reportthebug-capture-core`, `reportthebug-mcp`) under the maintainer's own npm account; there is no npm organization.

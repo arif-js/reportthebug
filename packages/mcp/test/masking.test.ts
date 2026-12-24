@@ -7,7 +7,8 @@ import { couponReport, reportHtml, tempDir, writeFile } from './fixture.js';
 const JWT = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1c2VyLTQyIiwibmFtZSI6IkFsZXgifQ.c2lnbmF0dXJlLXZhbHVlLXNlY3JldA';
 const BEARER = 'xyzBearerSecretValue12345';
 const QUERY_TOKEN = 'qtok-9f8e7d6c5b4a';
-const API_KEY = 'sk-live-abcdefghijklmnopqrstuvwx';
+// Made up, and joined here so secret scanners do not report it.
+const API_KEY = ['sk', 'live', 'abcdefghijklmnopqrstuvwx'].join('-');
 const SECRETS = [JWT, BEARER, QUERY_TOKEN, API_KEY];
 
 /** Puts secrets into a bundle after assembly, so assembleBundle's masking never saw them. */

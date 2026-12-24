@@ -22,6 +22,15 @@
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
+  "keywords": [
+    "bug-report",
+    "schema",
+    "zod",
+    "session-replay",
+    "reportthebug"
+  ],
+  "homepage": "https://github.com/arif-js/reportthebug/tree/main/packages/bundle-schema#readme",
+  "bugs": "https://github.com/arif-js/reportthebug/issues",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/arif-js/reportthebug.git",

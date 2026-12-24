@@ -2,7 +2,7 @@
 
 A local MCP server that lets AI agents read reportthebug bug reports and find the cause of a bug.
 
-A reportthebug report is one file made by the reportthebug browser extension: a `.html` report, a `.reportthebug.zip` bundle or a bundle `.json` file. It holds what the user did, console errors, network calls, screenshots and device details, with secrets masked. This server answers questions about those files: what happened, which line threw, which request failed, what the user did right before it, and what the screen looked like.
+A reportthebug report is one file made by the [reportthebug](https://github.com/arif-js/reportthebug) browser extension: a `.html` report, a `.reportthebug.zip` bundle or a bundle `.json` file. It holds what the user did, console errors, network calls, screenshots and device details, with secrets masked. This server answers questions about those files: what happened, which line threw, which request failed, what the user did right before it, and what the screen looked like.
 
 It runs on your machine over stdio. Nothing listens on a port, nothing is uploaded and nothing is fetched over the network. All tools are read only.
 
@@ -39,9 +39,9 @@ Claude Desktop does not start servers in your project folder, so pass the folder
 
 Any client that can start a stdio server works. The command is `npx -y reportthebug-mcp`, with `--dir <folder>` when the client does not start it in your project folder.
 
-### Before the npm release
+### From source
 
-Build it from the reportthebug repo and point your client at the built file:
+Build it from the [reportthebug repo](https://github.com/arif-js/reportthebug) and point your client at the built file:
 
 ```
 pnpm install

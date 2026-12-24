@@ -2,6 +2,12 @@
 
 The versioned format for capture bundles: bug reports and test recordings share it. Built with zod.
 
+## Install
+
+```
+npm install reportthebug-bundle-schema
+```
+
 ```
 import { parseBundle, CURRENT_SCHEMA_VERSION, type Bundle } from 'reportthebug-bundle-schema';
 ```

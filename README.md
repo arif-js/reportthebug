@@ -4,7 +4,7 @@ One click bug reports with replay, console errors, network calls and steps in a 
 
 ![A coupon bug on the sample cart, then the reportthebug report opened offline: likely cause, steps, console, network and replay](docs/media/demo.gif)
 
-Status: version 1 built, not released yet.
+Status: version 0.1.0. The extension is not in the Chrome Web Store yet, so you load it by hand (steps below).
 
 ## What it does
 
@@ -35,7 +35,11 @@ pnpm --filter reportthebug-samples serve
 
 ## For AI agents
 
-See [packages/mcp/README.md](packages/mcp/README.md). Until it is on npm, build it and point your MCP client at `packages/mcp/dist/cli.js`.
+See [packages/mcp/README.md](packages/mcp/README.md). To add it to Claude Code, run this in your project folder:
+
+```
+claude mcp add reportthebug -- npx -y reportthebug-mcp
+```
 
 ## Packages
 
@@ -65,7 +69,7 @@ pnpm e2e
 
 ## Releases
 
-A tagged release publishes `reportthebug-bundle-schema`, `reportthebug-capture-core` and `reportthebug-mcp` to npm with provenance from GitHub Actions, attaches the Chrome extension zip to the GitHub Release, and lists the MCP server on the MCP Registry. Nothing is published yet.
+A tagged release publishes `reportthebug-bundle-schema`, `reportthebug-capture-core` and `reportthebug-mcp` to npm with provenance from GitHub Actions, attaches the Chrome extension zip to the GitHub Release, and lists the MCP server on the MCP Registry.
 
 ## Docs
 
