@@ -45,7 +45,7 @@ execFileSync(process.execPath, [tailwind, '-c', join(root, 'tailwind.config.mjs'
 cpSync(join(dirname(require.resolve('raditail/package.json')), 'dist/theme/styles.css'), join(out, 'raditail.css'));
 for (const page of ['popup', 'options', 'review']) cpSync(join(root, `src/pages/${page}.html`), join(out, `${page}.html`));
 cpSync(join(root, 'src/offscreen.html'), join(out, 'offscreen.html'));
-execFileSync(process.execPath, [join(root, 'scripts/icons.mjs'), join(out, 'icons')], { stdio: 'pipe' });
+cpSync(join(root, 'icons'), join(out, 'icons'), { recursive: true });
 
 const icons = { 16: 'icons/icon-16.png', 32: 'icons/icon-32.png', 48: 'icons/icon-48.png', 128: 'icons/icon-128.png' };
 const manifest = {

@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="https://raw.githubusercontent.com/arif-js/reportthebug/main/docs/media/icon.png" alt="reportthebug icon: a green bug between code brackets" width="112" height="112">
+
 # reportthebug-mcp
 
 **A local MCP server that lets AI agents read bug reports and find the cause.**
