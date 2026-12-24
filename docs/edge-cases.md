@@ -39,6 +39,7 @@ The two things that must never fail are catching the bug that already happened a
 
 | Case | How it is handled |
 | --- | --- |
+| Video stopped before Report is pressed | It goes with the next report from that tab. It is deleted when the tab closes, when another video starts, or after a day |
 | Report too large for email or an issue | Video stays a separate file; data is compressed; a summary plus zip option |
 | Report opened years later | Everything is inlined, with no CDN, so it still opens |
 | Captured page code tries to run in the viewer | The replay iframe is sandboxed with scripts off, log text is escaped, and the file blocks network calls |

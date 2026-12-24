@@ -4,11 +4,12 @@
  * keyboard shortcut is used. It never sends anything over the network.
  */
 import { IdbChunkStore, assembleBundle, collectEvents, makeId, type CapturedEvent, type NotCaptured, type Screenshot } from 'reportthebug-capture-core';
-import { drafts, pruneDrafts } from './lib/idb.js';
+import { drafts, pruneDrafts, videos } from './lib/idb.js';
 import type { PageSnapshot, ReportResult, TabStatus, ToBackground } from './lib/messages.js';
 import { withRealOs } from './lib/platform.js';
 import { restrictedReason } from './lib/restricted.js';
 import { loadSettings, maskingFor, originOf } from './lib/settings.js';
+import { dropStoppedVideo, keepStoppedVideo, takeStoppedVideo, type StoppedVideo } from './lib/stopped-video.js';
 
 declare const __REPORTTHEBUG_VERSION__: string;
 declare const __REPORTTHEBUG_TEST__: boolean;
@@ -120,6 +121,7 @@ async function startVideo(tabId: number): Promise<{ ok: boolean; error?: string 
     const res = (await chrome.runtime.sendMessage({ type: 'bc:offscreen-start', target: 'offscreen', streamId })) as { ok: boolean; error?: string };
     if (!res.ok) return res;
     recording = { tabId, id: makeId('vid'), startedAt: Date.now() };
+    await dropStoppedVideo();
     await chrome.action.setBadgeText({ tabId, text: 'REC' });
     await chrome.action.setBadgeBackgroundColor({ tabId, color: '#dc2626' });
     return { ok: true };
@@ -128,7 +130,7 @@ async function startVideo(tabId: number): Promise<{ ok: boolean; error?: string 
   }
 }
 
-async function stopVideo(): Promise<{ id: string; startedAt: number; endedAt: number; size: number } | undefined> {
+async function stopVideo(): Promise<StoppedVideo | undefined> {
   if (!recording) return undefined;
   const current = recording;
   recording = undefined;
@@ -136,7 +138,7 @@ async function stopVideo(): Promise<{ id: string; startedAt: number; endedAt: nu
     const res = (await chrome.runtime.sendMessage({ type: 'bc:offscreen-stop', target: 'offscreen', id: current.id })) as { ok: boolean; size?: number; startedAt?: number; endedAt?: number };
     await chrome.action.setBadgeText({ tabId: current.tabId, text: '' }).catch(() => undefined);
     if (!res.ok) return undefined;
-    return { id: current.id, startedAt: res.startedAt ?? current.startedAt, endedAt: res.endedAt ?? Date.now(), size: res.size ?? 0 };
+    return { id: current.id, tabId: current.tabId, startedAt: res.startedAt ?? current.startedAt, endedAt: res.endedAt ?? Date.now(), size: res.size ?? 0 };
   } catch {
     return undefined;
   }
@@ -175,7 +177,7 @@ async function report(tabId: number): Promise<ReportResult> {
 
   const windowMs = settings.bufferMinutes * 60_000;
   const events = (await collectEvents(store, sessionKey(tabId), end - windowMs - 35_000)) as CapturedEvent[];
-  const video = await stopVideo();
+  const video = (recording?.tabId === tabId ? await stopVideo() : undefined) ?? (await takeStoppedVideo(tabId, end - windowMs));
 
   const bundle = assembleBundle({
     kind: 'report',
@@ -207,6 +209,7 @@ chrome.runtime.onMessage.addListener((message: ToBackground, sender, sendRespons
         await store.put({ sessionKey: sessionKey(tabId), t0: message.t0, t1: message.t1, events: message.events as CapturedEvent[] });
         await store.prune(sessionKey(tabId), message.t1 - (settings.bufferMinutes * 60 + 35) * 1000);
         sendResponse({ ok: true });
+        await pruneHourly().catch(() => undefined);
       })();
       return true;
     }
@@ -227,7 +230,11 @@ chrome.runtime.onMessage.addListener((message: ToBackground, sender, sendRespons
       void startVideo(message.tabId).then(sendResponse);
       return true;
     case 'bc:video-stop':
-      void stopVideo().then((v) => sendResponse({ ok: !!v }));
+      void (async () => {
+        const video = await stopVideo();
+        if (video) await keepStoppedVideo(video);
+        sendResponse({ ok: !!video });
+      })();
       return true;
     default:
       return false;
@@ -249,11 +256,21 @@ chrome.commands.onCommand.addListener((command, tab) => {
 
 chrome.tabs.onRemoved.addListener((tabId) => {
   void store.clear(sessionKey(tabId));
-  if (recording?.tabId === tabId) void stopVideo();
+  void dropStoppedVideo(tabId);
+  if (recording?.tabId === tabId) void stopVideo().then((video) => video && videos.delete(video.id));
+  void pruneHourly().catch(() => undefined);
 });
 
 chrome.permissions.onAdded.addListener(() => void syncContentScripts());
 chrome.permissions.onRemoved.addListener(() => void syncContentScripts());
+
+/** Chrome can stay open for weeks, so old drafts are also dropped while it runs, not only when it starts. */
+async function pruneHourly(): Promise<void> {
+  const last = (await chrome.storage.session.get('last-prune'))['last-prune'] as number | undefined;
+  if (last !== undefined && Date.now() - last < 60 * 60 * 1000) return;
+  await chrome.storage.session.set({ 'last-prune': Date.now() });
+  await pruneDrafts();
+}
 
 async function cleanUp(): Promise<void> {
   const tabs = await chrome.tabs.query({});
@@ -273,5 +290,5 @@ chrome.runtime.onStartup.addListener(() => {
 
 // Test builds only: lets browser tests press Report without the toolbar popup.
 if (typeof __REPORTTHEBUG_TEST__ === 'boolean' && __REPORTTHEBUG_TEST__) {
-  (globalThis as unknown as { __reportthebugTest: unknown }).__reportthebugTest = { report, status, syncContentScripts, store };
+  (globalThis as unknown as { __reportthebugTest: unknown }).__reportthebugTest = { report, status, syncContentScripts, store, videos, keepStoppedVideo };
 }

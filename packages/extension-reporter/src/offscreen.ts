@@ -39,7 +39,7 @@ chrome.runtime.onMessage.addListener((message: { type: string; target?: string; 
       return false;
     }
     const r = recorder;
-    r.onstop = async () => {
+    const finish = async (): Promise<void> => {
       stream?.getTracks().forEach((t) => t.stop());
       const blob = new Blob(chunks, { type: 'video/webm' });
       const bytes = new Uint8Array(await blob.arrayBuffer());
@@ -49,7 +49,12 @@ chrome.runtime.onMessage.addListener((message: { type: string; target?: string; 
       chunks = [];
       sendResponse({ ok: true, size: bytes.byteLength, startedAt, endedAt });
     };
-    r.stop();
+    // Closing the tab ends the recording by itself. Then no stop event comes any more.
+    if (r.state === 'inactive') void finish();
+    else {
+      r.onstop = () => void finish();
+      r.stop();
+    }
     return true;
   }
   return false;
