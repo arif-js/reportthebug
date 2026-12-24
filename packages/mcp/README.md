@@ -1,6 +1,22 @@
+<div align="center">
+
 # reportthebug-mcp
 
-A local MCP server that lets AI agents read reportthebug bug reports and find the cause of a bug.
+**A local MCP server that lets AI agents read bug reports and find the cause.**
+
+Point Claude, Cursor or any MCP client at a report made by the reportthebug Chrome extension and ask what broke. Runs on your machine, and every tool is read only.
+
+[![npm](https://img.shields.io/npm/v/reportthebug-mcp)](https://www.npmjs.com/package/reportthebug-mcp)
+[![CI](https://github.com/arif-js/reportthebug/actions/workflows/ci.yml/badge.svg)](https://github.com/arif-js/reportthebug/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://github.com/arif-js/reportthebug/blob/main/LICENSE)
+[![MCP](https://img.shields.io/badge/MCP-server-8A2BE2)](https://modelcontextprotocol.io)
+[![Node](https://img.shields.io/node/v/reportthebug-mcp)](https://nodejs.org)
+
+[Setup](#setup) · [Command line](#command-line) · [Tools](#tools) · [Safety rules](#safety-rules) · [Agent workflows](#agent-workflows) · [Development](#development)
+
+</div>
+
+---
 
 A reportthebug report is one file made by the [reportthebug](https://github.com/arif-js/reportthebug) browser extension: a `.html` report, a `.reportthebug.zip` bundle or a bundle `.json` file. It holds what the user did, console errors, network calls, screenshots and device details, with secrets masked. This server answers questions about those files: what happened, which line threw, which request failed, what the user did right before it, and what the screen looked like.
 
