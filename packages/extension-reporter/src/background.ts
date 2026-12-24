@@ -3,18 +3,18 @@
  * scripts on sites the user allowed, and builds a report draft when Report is pressed or the
  * keyboard shortcut is used. It never sends anything over the network.
  */
-import { IdbChunkStore, assembleBundle, collectEvents, makeId, type CapturedEvent, type NotCaptured, type Screenshot } from 'bugcapsule-capture-core';
+import { IdbChunkStore, assembleBundle, collectEvents, makeId, type CapturedEvent, type NotCaptured, type Screenshot } from 'reportthebug-capture-core';
 import { drafts, pruneDrafts } from './lib/idb.js';
 import type { PageSnapshot, ReportResult, TabStatus, ToBackground } from './lib/messages.js';
 import { withRealOs } from './lib/platform.js';
 import { restrictedReason } from './lib/restricted.js';
 import { loadSettings, maskingFor, originOf } from './lib/settings.js';
 
-declare const __BUGCAPSULE_VERSION__: string;
-declare const __BUGCAPSULE_TEST__: boolean;
-const VERSION = typeof __BUGCAPSULE_VERSION__ === 'string' ? __BUGCAPSULE_VERSION__ : '0.0.0';
+declare const __REPORTTHEBUG_VERSION__: string;
+declare const __REPORTTHEBUG_TEST__: boolean;
+const VERSION = typeof __REPORTTHEBUG_VERSION__ === 'string' ? __REPORTTHEBUG_VERSION__ : '0.0.0';
 
-const store = new IdbChunkStore('bugcapsule-buffer');
+const store = new IdbChunkStore('reportthebug-buffer');
 const sessionKey = (tabId: number) => `tab-${tabId}`;
 const SCRIPT_IDS = ['bc-page-hook', 'bc-content'];
 
@@ -181,7 +181,7 @@ async function report(tabId: number): Promise<ReportResult> {
     kind: 'report',
     events,
     environment: await withRealOs(snapshot.environment),
-    generator: { name: 'bugcapsule', version: VERSION },
+    generator: { name: 'reportthebug', version: VERSION },
     windowMs,
     endAt: end + 50,
     masking: maskingFor(settings, tab.url ?? ''),
@@ -242,7 +242,7 @@ chrome.commands.onCommand.addListener((command, tab) => {
     const result = await report(target.id);
     if (!result.ok) {
       await chrome.action.setBadgeText({ tabId: target.id, text: '!' });
-      await chrome.action.setTitle({ tabId: target.id, title: `bugcapsule: ${result.error}` });
+      await chrome.action.setTitle({ tabId: target.id, title: `reportthebug: ${result.error}` });
     }
   })();
 });
@@ -272,6 +272,6 @@ chrome.runtime.onStartup.addListener(() => {
 });
 
 // Test builds only: lets browser tests press Report without the toolbar popup.
-if (typeof __BUGCAPSULE_TEST__ === 'boolean' && __BUGCAPSULE_TEST__) {
-  (globalThis as unknown as { __bugcapsuleTest: unknown }).__bugcapsuleTest = { report, status, syncContentScripts, store };
+if (typeof __REPORTTHEBUG_TEST__ === 'boolean' && __REPORTTHEBUG_TEST__) {
+  (globalThis as unknown as { __reportthebugTest: unknown }).__reportthebugTest = { report, status, syncContentScripts, store };
 }

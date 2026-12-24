@@ -18,7 +18,7 @@ import {
   type Screenshot,
   type Step,
   type Video,
-} from 'bugcapsule-bundle-schema';
+} from 'reportthebug-bundle-schema';
 import { groupConsole } from './console.js';
 import { trimDomEvents } from './dom.js';
 import type { CapturedEvent, PageMarker } from './events.js';

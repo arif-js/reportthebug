@@ -1,5 +1,5 @@
 /** One timeline for everything in a bundle, ordered by the shared performance clock. */
-import type { Bundle, ConsoleEntry, NetworkEntry, Step } from 'bugcapsule-bundle-schema';
+import type { Bundle, ConsoleEntry, NetworkEntry, Step } from 'reportthebug-bundle-schema';
 import { DOM_EVENT } from './dom.js';
 import { bestLocator, describeLocator } from './locators.js';
 

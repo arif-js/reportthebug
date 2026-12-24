@@ -18,8 +18,8 @@ import {
   type Bundle,
   type NetworkEntry,
   type TimelineItem,
-} from 'bugcapsule-capture-core';
-import { EMBED_ID, findSuspects, summarize, toMarkdown, type Suspect } from '@bugcapsule/report-tools';
+} from 'reportthebug-capture-core';
+import { EMBED_ID, findSuspects, summarize, toMarkdown, type Suspect } from '@reportthebug/report-tools';
 import { clear, formatBytes, formatClock, h } from './dom.js';
 
 type Tab = 'overview' | 'steps' | 'console' | 'network' | 'screenshots' | 'device';
@@ -389,12 +389,12 @@ function render(bundle: Bundle): void {
     );
   });
   const zipBtn = h('button', { class: 'btn ghost', title: 'The same data as a bundle that other tools can read' }, 'Save bundle (.zip)');
-  zipBtn.addEventListener('click', () => download(`${bundle.meta.id}.bugcapsule.zip`, encodeBundleZip(bundle), 'application/zip'));
+  zipBtn.addEventListener('click', () => download(`${bundle.meta.id}.reportthebug.zip`, encodeBundleZip(bundle), 'application/zip'));
 
   app.append(
     h('header', { class: 'top' },
       h('div', {},
-        h('div', { class: 'brand' }, 'bugcapsule report'),
+        h('div', { class: 'brand' }, 'reportthebug report'),
         h('h1', { 'data-testid': 'title' }, s.title),
         h('div', { class: 'meta' },
           chip('Page', shortUrl(s.page)),

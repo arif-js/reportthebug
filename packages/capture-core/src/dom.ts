@@ -3,7 +3,7 @@
  * Inputs are masked by default (passwords always); "mask all text" hides page text too.
  */
 import { record } from 'rrweb';
-import type { DomEvent } from 'bugcapsule-bundle-schema';
+import type { DomEvent } from 'reportthebug-bundle-schema';
 import type { EventSink } from './events.js';
 import { DEFAULT_MASKING, type MaskingOptions } from './mask.js';
 import { now } from './util.js';
@@ -40,7 +40,7 @@ export function startDomRecording(emit: EventSink, opts: DomCaptureOptions = {})
   const clock = opts.clock ?? (() => now());
   // rrweb stamps events with Date.now(). Shift them onto the shared performance clock.
   const offset = clock() - Date.now();
-  const blockSelector = ['[data-bugcapsule-block]', opts.blockSelector].filter(Boolean).join(', ');
+  const blockSelector = ['[data-reportthebug-block]', opts.blockSelector].filter(Boolean).join(', ');
   const stop = record({
     emit(event) {
       const t = Math.round((event.timestamp + offset) * 10) / 10;

@@ -1,12 +1,12 @@
 /**
  * Reading and writing bundles.
  *
- * Zip form (`.bugcapsule.zip`): bundle.json plus screenshots as image files, for sharing and
+ * Zip form (`.reportthebug.zip`): bundle.json plus screenshots as image files, for sharing and
  * for tools like test generators. Inline form: gzip plus base64, for embedding a bundle in
  * a single HTML file.
  */
 import { gunzipSync, gzipSync, strFromU8, strToU8, unzipSync, zipSync, type Zippable } from 'fflate';
-import { parseBundle, type Bundle } from 'bugcapsule-bundle-schema';
+import { parseBundle, type Bundle } from 'reportthebug-bundle-schema';
 
 const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
 

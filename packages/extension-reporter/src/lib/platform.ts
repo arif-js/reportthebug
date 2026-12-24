@@ -2,7 +2,7 @@
  * The real system version. Browsers freeze it in the user agent string: every Mac says 10.15.7,
  * and Windows 10 and 11 look the same. Client hints give the true value.
  */
-import type { Environment } from 'bugcapsule-capture-core';
+import type { Environment } from 'reportthebug-capture-core';
 
 type Os = Environment['os'];
 

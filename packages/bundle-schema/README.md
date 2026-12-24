@@ -1,9 +1,9 @@
-# bugcapsule-bundle-schema
+# reportthebug-bundle-schema
 
 The versioned format for capture bundles: bug reports and test recordings share it. Built with zod.
 
 ```
-import { parseBundle, CURRENT_SCHEMA_VERSION, type Bundle } from 'bugcapsule-bundle-schema';
+import { parseBundle, CURRENT_SCHEMA_VERSION, type Bundle } from 'reportthebug-bundle-schema';
 ```
 
 ## What a bundle holds

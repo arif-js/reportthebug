@@ -1,11 +1,11 @@
 /**
- * Finding and opening report files: `*.html` reports, `*.bugcapsule.zip` bundles and bundle
+ * Finding and opening report files: `*.html` reports, `*.reportthebug.zip` bundles and bundle
  * `*.json` files. Reports are cached by path, size and modified time.
  */
 import { open, readdir, readFile, stat } from 'node:fs/promises';
 import { basename, isAbsolute, join, relative, resolve, sep } from 'node:path';
-import type { Bundle } from 'bugcapsule-capture-core';
-import { EMBED_ID, loadReport, summarize, type ReportFormat } from '@bugcapsule/report-tools';
+import type { Bundle } from 'reportthebug-capture-core';
+import { EMBED_ID, loadReport, summarize, type ReportFormat } from '@reportthebug/report-tools';
 
 export interface LoadedReport {
   /** Absolute path of the file. */
@@ -35,7 +35,7 @@ export interface ReportListEntry {
 /** Folder names never searched. */
 const SKIP_DIRS = new Set(['node_modules', '.git']);
 /** Default folder for saved reports, searched next to the working directory. */
-export const REPORTS_FOLDER = 'bugcapsule-reports';
+export const REPORTS_FOLDER = 'reportthebug-reports';
 const MAX_DEPTH = 2;
 const MAX_FILES = 2000;
 /** Larger files are listed with an error instead of being read. */
@@ -58,7 +58,7 @@ function shortMessage(err: unknown): string {
 /** True for names that may be reports. JSON and HTML files are checked again by content. */
 function isCandidateName(name: string): boolean {
   const lower = name.toLowerCase();
-  return lower.endsWith('.bugcapsule.zip') || lower.endsWith('.json') || lower.endsWith('.html') || lower.endsWith('.htm');
+  return lower.endsWith('.reportthebug.zip') || lower.endsWith('.json') || lower.endsWith('.html') || lower.endsWith('.htm');
 }
 
 async function readHead(path: string, bytes: number): Promise<string> {
@@ -75,7 +75,7 @@ async function readHead(path: string, bytes: number): Promise<string> {
 /** Quick content check, so package.json or an ordinary web page is not listed as a broken report. */
 async function looksLikeReport(path: string, size: number): Promise<boolean> {
   const lower = path.toLowerCase();
-  if (lower.endsWith('.bugcapsule.zip') || lower.endsWith('.bugcapsule.json') || lower.endsWith('.bugcapsule.html')) return true;
+  if (lower.endsWith('.reportthebug.zip') || lower.endsWith('.reportthebug.json') || lower.endsWith('.reportthebug.html')) return true;
   if (lower.endsWith('.json')) return /"schemaVersion"\s*:/.test(await readHead(path, 4096));
   if (size > MAX_REPORT_BYTES) return false;
   // The bundle is embedded near the end of a report page, after the viewer, so read it all.

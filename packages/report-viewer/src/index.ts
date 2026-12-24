@@ -1,12 +1,12 @@
 /**
- * @bugcapsule/report-viewer
+ * @reportthebug/report-viewer
  *
  * Builds the single file HTML report. The file holds the viewer and the compressed bundle,
  * needs no internet to open, and its content security policy allows only its own script:
  * no network requests, no remote images or fonts, and no captured script can run.
  */
-import { encodeBundleInline, firstLine, type Bundle } from 'bugcapsule-capture-core';
-import { EMBED_ID, EMBED_TYPE, summarize } from '@bugcapsule/report-tools';
+import { encodeBundleInline, firstLine, type Bundle } from 'reportthebug-capture-core';
+import { EMBED_ID, EMBED_TYPE, summarize } from '@reportthebug/report-tools';
 import { RUNTIME_CSS, RUNTIME_JS, RUNTIME_SHA256 } from './generated/runtime.js';
 
 export { RUNTIME_SHA256 };
@@ -64,7 +64,7 @@ export function buildReportHtml(bundle: Bundle, opts: ReportHtmlOptions = {}): s
   ].join('\n');
 }
 
-/** A file name like bugcapsule-localhost-cart-2026-12-24-1015.html */
+/** A file name like reportthebug-localhost-cart-2026-12-24-1015.html */
 export function reportFileName(bundle: Bundle, ext = 'html'): string {
   let page = 'page';
   try {
@@ -77,5 +77,5 @@ export function reportFileName(bundle: Bundle, ext = 'html'): string {
   const d = new Date(bundle.meta.createdAt);
   const pad = (n: number) => String(n).padStart(2, '0');
   const stamp = Number.isNaN(d.getTime()) ? 'report' : `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}-${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}`;
-  return `bugcapsule-${slug}-${stamp}.${ext}`;
+  return `reportthebug-${slug}-${stamp}.${ext}`;
 }

@@ -1,6 +1,6 @@
 import { StrictMode, useEffect, useState, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { AppShell, Button, Notice, Separator, StatusDot, followSystemTheme } from '@bugcapsule/ui-kit';
+import { AppShell, Button, Notice, Separator, StatusDot, followSystemTheme } from '@reportthebug/ui-kit';
 import type { ReportResult, TabStatus } from '../lib/messages.js';
 
 async function activeTabId(): Promise<number | undefined> {
@@ -27,7 +27,7 @@ function Popup(): ReactNode {
     })();
   }, []);
 
-  if (!status || tabId === undefined) return <AppShell product="bugcapsule">Loading…</AppShell>;
+  if (!status || tabId === undefined) return <AppShell product="reportthebug">Loading…</AppShell>;
 
   const grant = async (all: boolean) => {
     setError(undefined);
@@ -60,7 +60,7 @@ function Popup(): ReactNode {
 
   return (
     <AppShell
-      product="bugcapsule"
+      product="reportthebug"
       title="Report a bug"
       subtitle={status.restricted ? undefined : host}
       actions={
@@ -92,7 +92,7 @@ function Popup(): ReactNode {
 
           {!status.hasAccess ? (
             <Notice tone="info" title="Catch bugs that already happened">
-              <p>With site access on, bugcapsule keeps the last few minutes of this site in memory, so Report works after the bug. Without it, a report only covers the moment you press Report.</p>
+              <p>With site access on, reportthebug keeps the last few minutes of this site in memory, so Report works after the bug. Without it, a report only covers the moment you press Report.</p>
               <div className="mt-2 flex flex-wrap gap-2">
                 <Button size="sm" variant="outline" onClick={() => void grant(false)} disabled={!status.origin}>
                   Turn on for {host}

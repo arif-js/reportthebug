@@ -8,8 +8,8 @@ import { expect, test } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import type { Bundle } from 'bugcapsule-capture-core';
-import { buildReportHtml } from '@bugcapsule/report-viewer';
+import type { Bundle } from 'reportthebug-capture-core';
+import { buildReportHtml } from '@reportthebug/report-viewer';
 import { ROOT, SAMPLES, writeReport } from './helpers';
 
 const CAPTURE = join(ROOT, 'e2e/.build/capture.js');

@@ -1,5 +1,5 @@
 // Draws the extension icons as PNG files with no image library: a rounded indigo square with a
-// white capsule. Usage: node scripts/icons.mjs <out dir>
+// white exclamation mark. Usage: node scripts/icons.mjs <out dir>
 import { deflateSync } from 'node:zlib';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -51,12 +51,11 @@ for (const size of [16, 32, 48, 128]) {
     join(out, `icon-${size}.png`),
     png(size, (x, y) => {
       if (!inRoundRect(x, y, 0, 0, s, s, s * 0.22)) return [0, 0, 0, 0];
-      // Capsule: a tilted rounded bar across the middle.
-      const u = (x - s / 2) * Math.cos(-0.7) - (y - s / 2) * Math.sin(-0.7);
-      const v = (x - s / 2) * Math.sin(-0.7) + (y - s / 2) * Math.cos(-0.7);
-      const half = s * 0.3, rad = s * 0.14;
-      const inCapsule = inRoundRect(u, v, -half, -rad, half, rad, rad);
-      if (inCapsule) return u < 0 ? [255, 255, 255, 255] : [199, 210, 254, 255];
+      // Exclamation mark: a rounded bar with a dot under it.
+      const half = s * 0.085;
+      const bar = inRoundRect(x, y, s / 2 - half, s * 0.2, s / 2 + half, s * 0.6, half);
+      const dot = (x - s / 2) ** 2 + (y - s * 0.75) ** 2 <= (s * 0.095) ** 2;
+      if (bar || dot) return [255, 255, 255, 255];
       return [79, 70, 229, 255];
     }),
   );

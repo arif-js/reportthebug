@@ -17,6 +17,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Build the MCP server image
-        run: docker build -t bugcapsule-mcp-check .
+        run: docker build -t reportthebug-mcp-check .
       - name: The image starts and lists its tools over stdio
-        run: scripts/mcp-smoke.sh bugcapsule-mcp-check get_report_summary
+        run: scripts/mcp-smoke.sh reportthebug-mcp-check get_report_summary

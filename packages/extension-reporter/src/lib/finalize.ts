@@ -1,5 +1,5 @@
 /** Turns a draft into the bundle that is saved or sent: the reporter's words, the edited screenshot and the chosen redactions. */
-import { applyRedaction, maskSecretsInText, type Bundle } from 'bugcapsule-capture-core';
+import { applyRedaction, maskSecretsInText, type Bundle } from 'reportthebug-capture-core';
 
 export interface FinalizeInput {
   title?: string;

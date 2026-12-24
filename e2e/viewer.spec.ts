@@ -6,8 +6,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import type { Bundle } from 'bugcapsule-capture-core';
-import { buildReportHtml } from '@bugcapsule/report-viewer';
+import type { Bundle } from 'reportthebug-capture-core';
+import { buildReportHtml } from '@reportthebug/report-viewer';
 import { ROOT, SAMPLES, logBrowser, writeReport } from './helpers';
 
 test.beforeEach(({ context }) => logBrowser(context));

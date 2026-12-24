@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { assembleBundle, type CapturedEvent } from 'bugcapsule-capture-core';
+import { assembleBundle, type CapturedEvent } from 'reportthebug-capture-core';
 import { finalizeBundle } from '../src/lib/finalize.js';
 import { refineOs } from '../src/lib/platform.js';
 import { restrictedReason } from '../src/lib/restricted.js';
@@ -38,7 +38,7 @@ describe('finalize', () => {
     kind: 'report',
     events,
     environment: { url: 'https://x.dev/', userAgent: 'UA', browser: { name: 'Chrome', version: '1' }, os: { name: 'Linux', version: '' }, screen: { width: 1, height: 1, pixelRatio: 1 }, viewport: { width: 1, height: 1 } },
-    generator: { name: 'bugcapsule', version: '0.1.0' },
+    generator: { name: 'reportthebug', version: '0.1.0' },
     screenshots: [{ id: 's', t: 1, mimeType: 'image/png', dataUrl: 'data:image/png;base64,AA==' }],
   });
 

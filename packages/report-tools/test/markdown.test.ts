@@ -4,7 +4,7 @@ import { knownReport } from './fixture.js';
 
 describe('test 8: Markdown summary snapshot for a known report', () => {
   it('matches the snapshot', () => {
-    expect(toMarkdown(knownReport(), { reportFileName: 'bugcapsule-cart.html' })).toMatchSnapshot();
+    expect(toMarkdown(knownReport(), { reportFileName: 'reportthebug-cart.html' })).toMatchSnapshot();
   });
 
   it('never prints masked secrets', () => {

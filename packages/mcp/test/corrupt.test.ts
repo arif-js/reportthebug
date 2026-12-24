@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { join } from 'node:path';
-import { EMBED_ID, EMBED_TYPE } from '@bugcapsule/report-tools';
+import { EMBED_ID, EMBED_TYPE } from '@reportthebug/report-tools';
 import { connect } from './client.js';
 import { couponReport, tempDir, writeFile } from './fixture.js';
 
@@ -10,7 +10,7 @@ describe('corrupted reports', () => {
   beforeAll(async () => {
     const dir = tempDir();
     writeFile(join(dir, 'good.json'), JSON.stringify(couponReport()));
-    writeFile(join(dir, 'broken.bugcapsule.zip'), 'PK this is not really a zip');
+    writeFile(join(dir, 'broken.reportthebug.zip'), 'PK this is not really a zip');
     writeFile(join(dir, 'broken.html'), `<!doctype html><html><body><script type="${EMBED_TYPE}" id="${EMBED_ID}">not-base64-gzip!!</script></body></html>`);
     writeFile(join(dir, 'broken.json'), '{"schemaVersion": 1, "meta": {"id": "half');
     writeFile(join(dir, 'future.json'), JSON.stringify({ ...couponReport(), schemaVersion: 99 }));
@@ -28,7 +28,7 @@ describe('corrupted reports', () => {
     const byPath = Object.fromEntries(reports.map((r) => [r.path, r]));
     expect(byPath['good.json']!.error).toBeUndefined();
     expect(byPath['good.json']!.id).toBeTruthy();
-    for (const p of ['broken.bugcapsule.zip', 'broken.html', 'broken.json', 'future.json']) {
+    for (const p of ['broken.reportthebug.zip', 'broken.html', 'broken.json', 'future.json']) {
       expect(byPath[p], p).toBeDefined();
       expect(byPath[p]!.error, p).toMatch(/\S/);
     }
@@ -36,7 +36,7 @@ describe('corrupted reports', () => {
     expect(json.unreadable).toBe(4);
   });
 
-  for (const file of ['broken.bugcapsule.zip', 'broken.html', 'broken.json']) {
+  for (const file of ['broken.reportthebug.zip', 'broken.html', 'broken.json']) {
     it(`other tools give a clear error for ${file}`, async () => {
       for (const tool of ['get_report_summary', 'get_errors', 'get_failed_requests', 'get_timeline', 'get_screenshot', 'find_suspects', 'draft_issue']) {
         const { result, json } = await session.call(tool, { report: file });

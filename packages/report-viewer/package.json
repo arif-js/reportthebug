@@ -1,5 +1,5 @@
 {
-  "name": "@bugcapsule/report-viewer",
+  "name": "@reportthebug/report-viewer",
   "version": "0.1.0",
   "description": "Builds the single file HTML report: replay player, console, network table and steps on one timeline. Opens offline, runs no captured code.",
   "type": "module",
@@ -24,8 +24,8 @@
     "typecheck": "node scripts/build-runtime.mjs && tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "bugcapsule-capture-core": "workspace:^",
-    "@bugcapsule/report-tools": "workspace:^",
+    "reportthebug-capture-core": "workspace:^",
+    "@reportthebug/report-tools": "workspace:^",
     "rrweb": "^2.4.2"
   }
 }

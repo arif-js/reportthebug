@@ -1,5 +1,5 @@
 /** Device details: browser, OS, screen, viewport, URL. */
-import type { Environment } from 'bugcapsule-bundle-schema';
+import type { Environment } from 'reportthebug-bundle-schema';
 import { maskUrl } from './mask.js';
 
 export function parseUserAgent(ua: string): Pick<Environment, 'browser' | 'os'> {

@@ -14,7 +14,7 @@ import {
   type NetworkEntry,
   type Step,
   type TimelineItem,
-} from 'bugcapsule-capture-core';
+} from 'reportthebug-capture-core';
 import { mapFrames, parseStack, type MappedFrame, type SourceMapLoader } from './stack.js';
 
 export interface ReportSummary {

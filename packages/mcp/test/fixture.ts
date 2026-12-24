@@ -1,8 +1,8 @@
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { assembleBundle, DOM_EVENT, encodeBundleInline, encodeBundleZip, type Bundle, type CapturedEvent } from 'bugcapsule-capture-core';
-import { EMBED_ID, EMBED_TYPE } from '@bugcapsule/report-tools';
+import { assembleBundle, DOM_EVENT, encodeBundleInline, encodeBundleZip, type Bundle, type CapturedEvent } from 'reportthebug-capture-core';
+import { EMBED_ID, EMBED_TYPE } from '@reportthebug/report-tools';
 
 export const T = 1_766_534_400_000;
 
@@ -98,7 +98,7 @@ export function couponReport(opts: ReportOptions = {}): Bundle {
     kind: 'report',
     events,
     environment: ENV,
-    generator: { name: 'bugcapsule', version: '0.1.0' },
+    generator: { name: 'reportthebug', version: '0.1.0' },
     createdAt: opts.createdAt ?? '2026-12-24T00:00:00.000Z',
     ...(opts.title ? { title: opts.title } : {}),
     ...(opts.screenshots
@@ -130,7 +130,7 @@ export function writeFile(path: string, data: string | Uint8Array): string {
 export function writeAllForms(dir: string, bundle: Bundle, base: string): { json: string; zip: string; html: string } {
   return {
     json: writeFile(join(dir, `${base}.json`), JSON.stringify(bundle)),
-    zip: writeFile(join(dir, `${base}.bugcapsule.zip`), encodeBundleZip(bundle)),
+    zip: writeFile(join(dir, `${base}.reportthebug.zip`), encodeBundleZip(bundle)),
     html: writeFile(join(dir, `${base}.html`), reportHtml(bundle)),
   };
 }

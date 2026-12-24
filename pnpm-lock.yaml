@@ -8,13 +8,13 @@ importers:
 
   .:
     devDependencies:
-      '@bugcapsule/integrations':
+      '@reportthebug/integrations':
         specifier: workspace:*
         version: link:packages/integrations
-      '@bugcapsule/report-tools':
+      '@reportthebug/report-tools':
         specifier: workspace:*
         version: link:packages/report-tools
-      '@bugcapsule/report-viewer':
+      '@reportthebug/report-viewer':
         specifier: workspace:*
         version: link:packages/report-viewer
       '@eslint/js':
@@ -35,7 +35,7 @@ importers:
       '@vitest/coverage-v8':
         specifier: ^3.2.7
         version: 3.2.7(vitest@3.2.7(@types/node@22.20.8)(happy-dom@21.0.4)(jiti@1.21.7))
-      bugcapsule-capture-core:
+      reportthebug-capture-core:
         specifier: workspace:*
         version: link:packages/capture-core
       esbuild:
@@ -71,7 +71,7 @@ importers:
 
   packages/capture-core:
     dependencies:
-      bugcapsule-bundle-schema:
+      reportthebug-bundle-schema:
         specifier: workspace:^
         version: link:../bundle-schema
       fflate:
@@ -86,16 +86,16 @@ importers:
 
   packages/extension-reporter:
     dependencies:
-      '@bugcapsule/integrations':
+      '@reportthebug/integrations':
         specifier: workspace:^
         version: link:../integrations
-      '@bugcapsule/report-tools':
+      '@reportthebug/report-tools':
         specifier: workspace:^
         version: link:../report-tools
-      '@bugcapsule/report-viewer':
+      '@reportthebug/report-viewer':
         specifier: workspace:^
         version: link:../report-viewer
-      '@bugcapsule/ui-kit':
+      '@reportthebug/ui-kit':
         specifier: workspace:^
         version: link:../ui-kit
       '@radix-ui/react-checkbox':
@@ -110,7 +110,7 @@ importers:
       '@radix-ui/react-switch':
         specifier: ^1.4.6
         version: 1.4.6(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      bugcapsule-capture-core:
+      reportthebug-capture-core:
         specifier: workspace:^
         version: link:../capture-core
       class-variance-authority:
@@ -175,16 +175,16 @@ importers:
         specifier: ^4.6.7
         version: 4.6.7
     devDependencies:
-      '@bugcapsule/report-tools':
+      '@reportthebug/report-tools':
         specifier: workspace:^
         version: link:../report-tools
-      bugcapsule-capture-core:
+      reportthebug-capture-core:
         specifier: workspace:^
         version: link:../capture-core
 
   packages/report-tools:
     dependencies:
-      bugcapsule-capture-core:
+      reportthebug-capture-core:
         specifier: workspace:^
         version: link:../capture-core
       source-map-js:
@@ -193,10 +193,10 @@ importers:
 
   packages/report-viewer:
     dependencies:
-      '@bugcapsule/report-tools':
+      '@reportthebug/report-tools':
         specifier: workspace:^
         version: link:../report-tools
-      bugcapsule-capture-core:
+      reportthebug-capture-core:
         specifier: workspace:^
         version: link:../capture-core
       rrweb:

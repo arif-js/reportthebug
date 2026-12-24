@@ -1,10 +1,10 @@
-# bugcapsule: technical analysis
+# reportthebug: technical analysis
 
 Written Dec 24, 2026.
 
 ## Architecture
 
-*Diagram: One click turns the last few minutes into a private report (bugcapsule architecture · 6 parts, 3 outputs)*
+*Diagram: One click turns the last few minutes into a private report (reportthebug architecture · 6 parts, 3 outputs)*
 
 Web page in a tab · the app being tested, · any site the user opens\
 Shared capture core · keeps the last minutes of · replay, logs and network\
@@ -17,7 +17,7 @@ The highlighted capture core is the same package clickspec uses. The user picks 
 
 ## Components and tech stack
 
-bugcapsule is a TypeScript monorepo that also hosts the shared `capture-core`, `bundle-schema` and `ui-kit` packages, published to npm for clickspec to use. Its own new parts are the rolling buffer, the report viewer and the issue integrations.
+reportthebug is a TypeScript monorepo that also hosts the shared `capture-core`, `bundle-schema` and `ui-kit` packages, published to npm for clickspec to use. Its own new parts are the rolling buffer, the report viewer and the issue integrations.
 
 | Package | What it does | Shared with clickspec |
 | --- | --- | --- |

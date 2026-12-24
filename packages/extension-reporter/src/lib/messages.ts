@@ -1,5 +1,5 @@
 /** Messages between the content script, the service worker and extension pages. */
-import type { Environment, LayoutIssue, NotCaptured } from 'bugcapsule-capture-core';
+import type { Environment, LayoutIssue, NotCaptured } from 'reportthebug-capture-core';
 
 export interface TabStatus {
   url?: string;

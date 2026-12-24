@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { IntegrationError, sendReportToGitHub, sendReportToLinear, verifyGitHub, verifyLinear } from '../src/index.js';
 import { startMockGitHub, startMockLinear, type MockGitHub, type MockLinear } from './mock-servers.js';
 
-const report = { filename: 'bugcapsule-cart.html', html: '<!doctype html><html><body>cart report é</body></html>' };
+const report = { filename: 'reportthebug-cart.html', html: '<!doctype html><html><body>cart report é</body></html>' };
 
 describe('GitHub flows against the mock server', () => {
   let gh: MockGitHub;

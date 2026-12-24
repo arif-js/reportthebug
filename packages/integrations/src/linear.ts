@@ -78,19 +78,19 @@ const IssueData = z.object({
   }),
 });
 
-const VERIFY_QUERY = `query BugcapsuleVerify {
+const VERIFY_QUERY = `query ReportTheBugVerify {
   viewer { id name email }
   teams(first: 100) { nodes { id key name } }
 }`;
 
-const UPLOAD_MUTATION = `mutation BugcapsuleFileUpload($contentType: String!, $filename: String!, $size: Int!) {
+const UPLOAD_MUTATION = `mutation ReportTheBugFileUpload($contentType: String!, $filename: String!, $size: Int!) {
   fileUpload(contentType: $contentType, filename: $filename, size: $size) {
     success
     uploadFile { uploadUrl assetUrl headers { key value } }
   }
 }`;
 
-const ISSUE_MUTATION = `mutation BugcapsuleIssueCreate($input: IssueCreateInput!) {
+const ISSUE_MUTATION = `mutation ReportTheBugIssueCreate($input: IssueCreateInput!) {
   issueCreate(input: $input) {
     success
     issue { id identifier url }
@@ -165,7 +165,7 @@ export interface UploadLinearFileOptions extends LinearOptions {
 export async function uploadLinearFile(opts: UploadLinearFileOptions): Promise<string> {
   const ctx = context(opts);
   const bytes = toBytes(opts.content);
-  const filename = opts.filename.replace(/[\\/]+/g, '-').trim() || 'bugcapsule-report.html';
+  const filename = opts.filename.replace(/[\\/]+/g, '-').trim() || 'reportthebug-report.html';
   const data = await gql(ctx, UPLOAD_MUTATION, { contentType: opts.contentType, filename, size: bytes.length }, UploadData);
   const upload = data.fileUpload.uploadFile;
   if (!data.fileUpload.success || !upload) throw new IntegrationError({ service: 'linear', status: 200, message: 'Linear did not give an upload address for the report file. Try again.' });

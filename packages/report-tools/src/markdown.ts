@@ -1,5 +1,5 @@
 /** Markdown summary of a report and a ready issue draft (never posted from here). */
-import { describeRequest, firstLine, isFailedRequest, shortUrl, type Bundle } from 'bugcapsule-capture-core';
+import { describeRequest, firstLine, isFailedRequest, shortUrl, type Bundle } from 'reportthebug-capture-core';
 import { findSuspects, summarize } from './analyze.js';
 import { parseStack } from './stack.js';
 
@@ -89,7 +89,7 @@ export function toMarkdown(bundle: Bundle, opts: MarkdownOptions = {}): string {
 
   if (opts.reportUrl) lines.push(`Full report with replay, console and network: [${mdEscape(opts.reportFileName ?? 'report')}](${opts.reportUrl})`);
   else if (opts.reportFileName) lines.push(`Full report with replay, console and network: ${code(opts.reportFileName)} (open it in any browser, it works offline).`);
-  lines.push('', '_Made with bugcapsule. The report never left the reporter’s computer until they chose to send it._');
+  lines.push('', '_Made with reportthebug. The report never left the reporter’s computer until they chose to send it._');
   return `${lines.join('\n').replace(/\n{3,}/g, '\n\n').trim()}\n`;
 }
 

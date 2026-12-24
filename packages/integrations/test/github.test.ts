@@ -35,9 +35,9 @@ const gistJson = {
   html_url: 'https://gist.github.com/abc123',
   public: false,
   files: {
-    'bugcapsule-cart.html': {
-      filename: 'bugcapsule-cart.html',
-      raw_url: 'https://gist.githubusercontent.com/u/abc123/raw/sha/bugcapsule-cart.html',
+    'reportthebug-cart.html': {
+      filename: 'reportthebug-cart.html',
+      raw_url: 'https://gist.githubusercontent.com/u/abc123/raw/sha/reportthebug-cart.html',
     },
   },
 };
@@ -122,12 +122,12 @@ describe('GitHub request shapes', () => {
 
   it('createSecretGist sends POST /gists with public false', async () => {
     const fake = createFakeFetch(() => jsonResponse(201, gistJson));
-    const out = await createSecretGist({ token, filename: 'bugcapsule-cart.html', content: '<html>report</html>', description: 'Bug report', fetch: fake.fetch });
-    expect(out).toEqual({ id: 'abc123', htmlUrl: 'https://gist.github.com/abc123', rawUrl: gistJson.files['bugcapsule-cart.html'].raw_url });
+    const out = await createSecretGist({ token, filename: 'reportthebug-cart.html', content: '<html>report</html>', description: 'Bug report', fetch: fake.fetch });
+    expect(out).toEqual({ id: 'abc123', htmlUrl: 'https://gist.github.com/abc123', rawUrl: gistJson.files['reportthebug-cart.html'].raw_url });
     const call = fake.calls[0]!;
     expect(call.method).toBe('POST');
     expect(call.url).toBe('https://api.github.com/gists');
-    expect(call.json).toEqual({ description: 'Bug report', public: false, files: { 'bugcapsule-cart.html': { content: '<html>report</html>' } } });
+    expect(call.json).toEqual({ description: 'Bug report', public: false, files: { 'reportthebug-cart.html': { content: '<html>report</html>' } } });
   });
 
   it('refuses a gist file over the safe cap before calling the API', async () => {
@@ -155,7 +155,7 @@ describe('GitHub request shapes', () => {
 });
 
 describe('sendReportToGitHub', () => {
-  const report = { filename: 'bugcapsule-cart.html', html: '<html>full report</html>' };
+  const report = { filename: 'reportthebug-cart.html', html: '<html>full report</html>' };
 
   it('gist flow: makes the gist first, then the issue with a link to it', async () => {
     const fake = createFakeFetch((call) => (call.url.endsWith('/gists') ? jsonResponse(201, gistJson) : jsonResponse(201, issueJson(9))));
@@ -169,14 +169,14 @@ describe('sendReportToGitHub', () => {
       fetch: fake.fetch,
     });
     expect(fake.calls.map((c) => `${c.method} ${c.url}`)).toEqual(['POST https://api.github.com/gists', 'POST https://api.github.com/repos/acme/shop/issues']);
-    expect(out).toEqual({ issueUrl: 'https://github.com/acme/shop/issues/9', issueNumber: 9, gistUrl: 'https://gist.github.com/abc123', gistRawUrl: gistJson.files['bugcapsule-cart.html'].raw_url, labelsDropped: false });
+    expect(out).toEqual({ issueUrl: 'https://github.com/acme/shop/issues/9', issueNumber: 9, gistUrl: 'https://gist.github.com/abc123', gistRawUrl: gistJson.files['reportthebug-cart.html'].raw_url, labelsDropped: false });
     const gistBody = fake.calls[0]?.json as { public: boolean; files: Record<string, { content: string }> };
     expect(gistBody.public).toBe(false);
-    expect(gistBody.files['bugcapsule-cart.html']?.content).toBe(report.html);
+    expect(gistBody.files['reportthebug-cart.html']?.content).toBe(report.html);
     const body = (fake.calls[1]?.json as { body: string }).body;
     expect(body.startsWith('## Summary')).toBe(true);
     expect(body).toContain('https://gist.github.com/abc123');
-    expect(body).toContain(gistJson.files['bugcapsule-cart.html'].raw_url);
+    expect(body).toContain(gistJson.files['reportthebug-cart.html'].raw_url);
     expect((fake.calls[1]?.json as { labels: string[] }).labels).toEqual(['bug']);
   });
 
@@ -187,7 +187,7 @@ describe('sendReportToGitHub', () => {
     expect(fake.calls[0]?.url).toBe('https://api.github.com/repos/acme/shop/issues');
     expect(out).toEqual({ issueUrl: 'https://github.com/acme/shop/issues/10', issueNumber: 10, labelsDropped: false });
     const body = (fake.calls[0]?.json as { body: string }).body;
-    expect(body).toContain('bugcapsule-cart.html');
+    expect(body).toContain('reportthebug-cart.html');
     expect(body).toMatch(/attached .*by the reporter/i);
     expect(fake.calls[0]?.json).not.toHaveProperty('labels');
   });

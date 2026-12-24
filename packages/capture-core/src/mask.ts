@@ -6,7 +6,7 @@
  * JWTs, bearer tokens, private keys and well known API key formats anywhere in text.
  * Typed input values are masked by default (passwords always).
  */
-import { MASKED_VALUE } from 'bugcapsule-bundle-schema';
+import { MASKED_VALUE } from 'reportthebug-bundle-schema';
 
 export { MASKED_VALUE };
 

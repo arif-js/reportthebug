@@ -15,13 +15,13 @@ import {
   type Chunk,
   type ChunkStore,
   type NotCaptured,
-} from 'bugcapsule-capture-core';
+} from 'reportthebug-capture-core';
 import type { PageSnapshot, ToContent } from './lib/messages.js';
 import { loadSettings, maskingFor } from './lib/settings.js';
 
 declare global {
   interface Window {
-    __bugcapsuleContent?: boolean;
+    __reportthebugContent?: boolean;
   }
 }
 
@@ -63,8 +63,8 @@ function notCapturedOnPage(): NotCaptured[] {
 }
 
 async function main(): Promise<void> {
-  if (window.__bugcapsuleContent || window !== window.top) return;
-  window.__bugcapsuleContent = true;
+  if (window.__reportthebugContent || window !== window.top) return;
+  window.__reportthebugContent = true;
 
   const early: CapturedEvent[] = [];
   const state: { buffer?: ChunkedBuffer } = {};

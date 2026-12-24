@@ -1,5 +1,5 @@
 /**
- * bugcapsule-bundle-schema
+ * reportthebug-bundle-schema
  *
  * The versioned format shared by bug reports and recordings. Every bundle carries
  * `schemaVersion`; `parseBundle` upgrades older versions to the current one, so a

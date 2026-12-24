@@ -2,7 +2,7 @@
  * Console capture: console.* calls, uncaught errors and unhandled promise rejections.
  * Runs in the page's own world, so it sees the page's real console.
  */
-import type { ConsoleEntry, ConsoleLevel } from 'bugcapsule-bundle-schema';
+import type { ConsoleEntry, ConsoleLevel } from 'reportthebug-bundle-schema';
 import type { EventSink } from './events.js';
 import { maskSecretsInText } from './mask.js';
 import { makeId, now, truncate } from './util.js';

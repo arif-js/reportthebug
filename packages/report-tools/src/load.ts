@@ -1,10 +1,10 @@
 /** Opens a report from any of its forms: the single HTML file, a zip bundle or bundle JSON. */
-import { decodeBundleInline, decodeBundleZip, parseBundle, type Bundle } from 'bugcapsule-capture-core';
+import { decodeBundleInline, decodeBundleZip, parseBundle, type Bundle } from 'reportthebug-capture-core';
 
 /** id of the script element that carries the compressed bundle inside a report file. */
-export const EMBED_ID = 'bugcapsule-data';
+export const EMBED_ID = 'reportthebug-data';
 /** Its type: not JavaScript, so browsers never run it. */
-export const EMBED_TYPE = 'application/x-bugcapsule+gzip';
+export const EMBED_TYPE = 'application/x-reportthebug+gzip';
 
 export type ReportFormat = 'html' | 'zip' | 'json';
 

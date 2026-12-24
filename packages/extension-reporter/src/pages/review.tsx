@@ -1,10 +1,10 @@
 import { StrictMode, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { SCAN_RULES, defaultRedactionRules, encodeBundleZip, scanBundle, type Bundle, type RedactionFinding } from 'bugcapsule-capture-core';
-import { GIST_WARNING, IntegrationError, OfflineModeError, parseGitHubRepo, sendReportToGitHub, sendReportToLinear, verifyGitHub } from '@bugcapsule/integrations';
-import { draftIssue, findSuspects, summarize, toMarkdown } from '@bugcapsule/report-tools';
-import { buildReportHtml, reportFileName } from '@bugcapsule/report-viewer';
-import { AppShell, Badge, Button, Input, Notice, Section, Textarea, followSystemTheme } from '@bugcapsule/ui-kit';
+import { SCAN_RULES, defaultRedactionRules, encodeBundleZip, scanBundle, type Bundle, type RedactionFinding } from 'reportthebug-capture-core';
+import { GIST_WARNING, IntegrationError, OfflineModeError, parseGitHubRepo, sendReportToGitHub, sendReportToLinear, verifyGitHub } from '@reportthebug/integrations';
+import { draftIssue, findSuspects, summarize, toMarkdown } from '@reportthebug/report-tools';
+import { buildReportHtml, reportFileName } from '@reportthebug/report-viewer';
+import { AppShell, Badge, Button, Input, Notice, Section, Textarea, followSystemTheme } from '@reportthebug/ui-kit';
 import { drafts, videos, type Draft } from '../lib/idb.js';
 import { finalizeBundle } from '../lib/finalize.js';
 import { loadSettings, type Settings } from '../lib/settings.js';
@@ -61,10 +61,10 @@ function Review(): ReactNode {
 
   const findings = useMemo<RedactionFinding[]>(() => (draft ? scanBundle(draft.bundle) : []), [draft]);
 
-  if (draft === undefined || !settings) return <AppShell product="bugcapsule">Loading…</AppShell>;
+  if (draft === undefined || !settings) return <AppShell product="reportthebug">Loading…</AppShell>;
   if (draft === null) {
     return (
-      <AppShell product="bugcapsule" title="This report is no longer here" wide>
+      <AppShell product="reportthebug" title="This report is no longer here" wide>
         <Notice tone="warn">Unsent reports are kept for one day. Press Report again on the page with the bug.</Notice>
       </AppShell>
     );
@@ -91,7 +91,7 @@ function Review(): ReactNode {
 
   const saveZip = () => {
     const b = final();
-    saveFile(reportFileName(b, 'bugcapsule.zip'), encodeBundleZip(b) as BlobPart, 'application/zip');
+    saveFile(reportFileName(b, 'reportthebug.zip'), encodeBundleZip(b) as BlobPart, 'application/zip');
     setResult({ tone: 'good', text: 'Saved the bundle (.zip). Tools such as test generators can read it.' });
   };
 
@@ -111,7 +111,7 @@ function Review(): ReactNode {
     if (!draft.videoId) return;
     const v = await videos.get(draft.videoId);
     if (!v) return setResult({ tone: 'bad', text: 'The video is no longer stored.' });
-    saveFile(draft.bundle.video?.file ?? 'bugcapsule-video.webm', v.bytes as BlobPart, v.mimeType);
+    saveFile(draft.bundle.video?.file ?? 'reportthebug-video.webm', v.bytes as BlobPart, v.mimeType);
   };
 
   const sendGitHub = async () => {
@@ -169,7 +169,7 @@ function Review(): ReactNode {
 
   return (
     <div className="mx-auto max-w-5xl">
-      <AppShell product="bugcapsule" title="Review your bug report" subtitle={`${summary.page} · ${summary.browser} · ${summary.os}`} wide>
+      <AppShell product="reportthebug" title="Review your bug report" subtitle={`${summary.page} · ${summary.browser} · ${summary.os}`} wide>
         <div className="grid gap-5 lg:grid-cols-[3fr_2fr]">
           <div>
             <Section title="What happened">

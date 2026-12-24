@@ -3,7 +3,7 @@ import { build } from 'esbuild';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { encodeBundleInline, encodeBundleZip } from 'bugcapsule-capture-core';
+import { encodeBundleInline, encodeBundleZip } from 'reportthebug-capture-core';
 import { EMBED_ID, findSuspects, getErrors, getFailedRequests, getTimeline, loadReport, mapFrames, parseStack, summarize } from '../src/index.js';
 import { knownReport } from './fixture.js';
 
@@ -45,7 +45,7 @@ describe('report analysis', () => {
 
   it('opens a report from HTML, zip and JSON', () => {
     const bundle = knownReport();
-    const html = `<!doctype html><html><body><script type="application/x-bugcapsule+gzip" id="${EMBED_ID}">${encodeBundleInline(bundle)}</script></body></html>`;
+    const html = `<!doctype html><html><body><script type="application/x-reportthebug+gzip" id="${EMBED_ID}">${encodeBundleInline(bundle)}</script></body></html>`;
     expect(loadReport(html).bundle).toEqual(bundle);
     expect(loadReport(encodeBundleZip(bundle)).bundle).toEqual(bundle);
     expect(loadReport(JSON.stringify(bundle)).format).toBe('json');
@@ -90,7 +90,7 @@ describe('stack traces and source maps', () => {
 
 describe('suspect ranking with page resources', () => {
   it('ranks a failed API call above a missing image near the same error', async () => {
-    const { assembleBundle } = await import('bugcapsule-capture-core');
+    const { assembleBundle } = await import('reportthebug-capture-core');
     const T = 1_766_534_400_000;
     const bundle = assembleBundle({
       kind: 'report',

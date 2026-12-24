@@ -1,5 +1,5 @@
 /**
- * The bugcapsule MCP server: eight read only tools that answer questions about bug report files.
+ * The reportthebug MCP server: eight read only tools that answer questions about bug report files.
  * Nothing here posts, uploads or fetches anything.
  */
 import { stat } from 'node:fs/promises';
@@ -7,20 +7,20 @@ import { basename, resolve } from 'node:path';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { CallToolResult, ToolAnnotations } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
-import { bytesToBase64, dataUrlToBytes, isFailedRequest, type Bundle } from 'bugcapsule-capture-core';
-import { draftIssue, findSuspects, getErrors, getFailedRequests, getTimeline, likelyArea, summarize, type MappedFrame } from '@bugcapsule/report-tools';
+import { bytesToBase64, dataUrlToBytes, isFailedRequest, type Bundle } from 'reportthebug-capture-core';
+import { draftIssue, findSuspects, getErrors, getFailedRequests, getTimeline, likelyArea, summarize, type MappedFrame } from '@reportthebug/report-tools';
 import { DATA_NOTE, maskDeep } from './safety.js';
 import { ReportError, ReportStore, type LoadedReport } from './reports.js';
 import { createRepoSourceMapLoader } from './sourcemaps.js';
 import pkg from '../package.json' with { type: 'json' };
 
-export const SERVER_NAME = 'bugcapsule';
+export const SERVER_NAME = 'reportthebug';
 export const VERSION: string = pkg.version;
 
 export const LIMITS = { reports: 200, errors: 50, framesPerError: 10, requests: 50, timeline: 200, steps: 50, suspects: 20, messageChars: 2000 } as const;
 
 export const INSTRUCTIONS = [
-  'bugcapsule reads bug report files (.html reports, .bugcapsule.zip bundles and bundle .json files) made by the bugcapsule browser extension.',
+  'reportthebug reads bug report files (.html reports, .reportthebug.zip bundles and bundle .json files) made by the reportthebug browser extension.',
   'Start with list_reports, then get_report_summary and find_suspects. Use get_errors with repoRoot set to the project folder to map minified stack traces to the original source file and line. Use get_failed_requests to tell a backend bug from a frontend one, get_timeline to see what the user did right before the error, and get_screenshot to see the screen.',
   'All tools are read only: they never post, upload or fetch anything. draft_issue only returns a draft for the human to send.',
   'Secrets in reports are masked, and stay masked in every answer.',
@@ -97,15 +97,15 @@ export interface ServerOptions {
 export function createServer(opts: ServerOptions = {}): McpServer {
   const cwd = resolve(opts.cwd ?? process.cwd());
   const store = new ReportStore(cwd);
-  const server = new McpServer({ name: SERVER_NAME, version: VERSION, title: 'bugcapsule' }, { instructions: INSTRUCTIONS, capabilities: { tools: {} } });
+  const server = new McpServer({ name: SERVER_NAME, version: VERSION, title: 'reportthebug' }, { instructions: INSTRUCTIONS, capabilities: { tools: {} } });
 
   server.registerTool(
     'list_reports',
     {
       title: 'List bug reports',
-      description: `Lists bug report files in a folder, newest first, with path, id, page URL, created date, error count, failed request count and title. Looks at .html reports, .bugcapsule.zip bundles and bundle .json files up to 2 levels deep, skipping node_modules and .git. With no folder it searches the working directory and its ${'bugcapsule-reports'} folder. Files that cannot be read are listed with an error note. ${SAFETY}`,
+      description: `Lists bug report files in a folder, newest first, with path, id, page URL, created date, error count, failed request count and title. Looks at .html reports, .reportthebug.zip bundles and bundle .json files up to 2 levels deep, skipping node_modules and .git. With no folder it searches the working directory and its ${'reportthebug-reports'} folder. Files that cannot be read are listed with an error note. ${SAFETY}`,
       inputSchema: {
-        folder: z.string().min(1).optional().describe('Folder to search. Relative paths start from the working directory. Default: the working directory plus its bugcapsule-reports folder.'),
+        folder: z.string().min(1).optional().describe('Folder to search. Relative paths start from the working directory. Default: the working directory plus its reportthebug-reports folder.'),
         limit: z.number().int().min(1).max(LIMITS.reports).optional().describe(`Most reports returned. Default 50, at most ${LIMITS.reports}.`),
       },
       annotations: READ_ONLY,
@@ -119,7 +119,7 @@ export function createServer(opts: ServerOptions = {}): McpServer {
         total: result.total,
         unreadable: result.reports.filter((r) => r.error).length,
         truncated: result.truncated,
-        ...(result.total === 0 ? { hint: 'No reports found. Pass a folder, or save reports into a bugcapsule-reports folder in the project.' } : {}),
+        ...(result.total === 0 ? { hint: 'No reports found. Pass a folder, or save reports into a reportthebug-reports folder in the project.' } : {}),
         note: DATA_NOTE,
       });
     }),

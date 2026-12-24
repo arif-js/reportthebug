@@ -1,4 +1,4 @@
-# AGENTS.md: bugcapsule
+# AGENTS.md: reportthebug
 
 <!-- agent-protocol:start -->
 > **Maintainer notes.** If a `STATUS.md` file exists in this folder, read it before any change and update it before you finish. It holds private working notes and is not part of this repository: never commit it, and never copy from it into tracked files.
@@ -8,7 +8,7 @@ This is the single source of agent instructions for every tool. `CLAUDE.md` and 
 
 ## 1. What this is
 
-bugcapsule is a Chrome extension that turns a bug into one complete report in one click: replay, console errors, network calls, steps and device details, saved as one offline HTML file or a GitHub or Linear issue, with secrets masked. An MCP server lets AI agents read reports and find the cause. It also hosts the shared capture packages that clickspec uses. Stage: version 1 built, not released yet. Stack: TypeScript, pnpm workspaces, Chrome Manifest V3 extension (React, Raditail, Tailwind 3, built with esbuild), rrweb, fflate, zod (zod/mini in the shared packages and the report file), the official MCP TypeScript SDK, Vitest, Playwright.
+reportthebug is a Chrome extension that turns a bug into one complete report in one click: replay, console errors, network calls, steps and device details, saved as one offline HTML file or a GitHub or Linear issue, with secrets masked. An MCP server lets AI agents read reports and find the cause. It also hosts the shared capture packages that clickspec uses. Stage: version 1 built, not released yet. Stack: TypeScript, pnpm workspaces, Chrome Manifest V3 extension (React, Raditail, Tailwind 3, built with esbuild), rrweb, fflate, zod (zod/mini in the shared packages and the report file), the official MCP TypeScript SDK, Vitest, Playwright.
 
 ## 2. Source of truth docs
 
@@ -43,13 +43,13 @@ pnpm e2e
 Sample apps with seeded bugs on http://localhost:4173:
 
 ```
-pnpm --filter bugcapsule-samples serve
+pnpm --filter reportthebug-samples serve
 ```
 
 Build the extension (load `packages/extension-reporter/build` as an unpacked extension):
 
 ```
-pnpm --filter @bugcapsule/extension-reporter build
+pnpm --filter @reportthebug/extension-reporter build
 ```
 
 Pack the shared packages for other projects before they are on npm:
@@ -67,7 +67,7 @@ pnpm pack:shared
 - `packages/integrations/`: GitHub and Linear clients with the offline guard; `test/mock-servers.ts` imitates both APIs for tests
 - `packages/ui-kit/`: shared popup and panel parts on Raditail
 - `packages/extension-reporter/`: the Chrome extension. `page-hook.ts` (page world: console, network, layout shifts), `content.ts` (isolated world: steps, replay, buffer), `background.ts` (chunk store, script registration, report drafts), `offscreen.ts` (tab video), `src/pages/` (popup, settings, review page with the screenshot editor)
-- `packages/mcp/`: `bugcapsule-mcp`, the MCP server over stdio
+- `packages/mcp/`: `reportthebug-mcp`, the MCP server over stdio
 - `samples/`: sample apps with seeded bugs (cart: thrown error, orders: failed request, profile: broken layout) plus a strict CSP page and a page full of scripts
 - `e2e/`: Playwright tests with the extension loaded, and viewer tests in Chromium, Firefox and WebKit
 
@@ -79,7 +79,7 @@ Packages point their `exports` at `src` through a `source` condition, so tests a
 - Inputs, Authorization, Cookie and token like URL values are masked before anything is saved.
 - The replay runs in a sandboxed iframe with scripts off; captured page code must never run in the viewer.
 - MCP tools are read only and never post anything.
-- `capture-core` and `bundle-schema` must stay free of bugcapsule only logic and follow semver, because clickspec depends on them.
+- `capture-core` and `bundle-schema` must stay free of reportthebug only logic and follow semver, because clickspec depends on them.
 - No server cost: everything runs on the user's machine, in the browser, or in the user's own CI.
 - Never commit secrets, tokens or `.env` files.
 
@@ -94,8 +94,8 @@ Packages point their `exports` at `src` through a `source` condition, so tests a
 
 - Not released yet.
 - Release pipeline: `.github/workflows/release.yml` runs only on a `v*` tag and publishes to npm through OIDC Trusted Publishing, then calls `.github/workflows/mcp-registry.yml`. `scripts/check-release.mjs` (run in CI) checks that every published package and `server.json` carry one version; with `--publish` it also refuses what cannot be published yet.
-- Glama: `Dockerfile` builds and starts `bugcapsule-mcp` over stdio and `glama.json` names `arif-js` as maintainer. The `Glama image` workflow (`.github/workflows/glama.yml`, every push on any branch) builds the image and runs `scripts/mcp-smoke.sh`; keep both passing whenever the MCP package or its build changes.
-- npm names: published packages are unscoped (`bugcapsule-bundle-schema`, `bugcapsule-capture-core`, `bugcapsule-mcp`) under the maintainer's own npm account; there is no npm organization.
+- Glama: `Dockerfile` builds and starts `reportthebug-mcp` over stdio and `glama.json` names `arif-js` as maintainer. The `Glama image` workflow (`.github/workflows/glama.yml`, every push on any branch) builds the image and runs `scripts/mcp-smoke.sh`; keep both passing whenever the MCP package or its build changes.
+- npm names: published packages are unscoped (`reportthebug-bundle-schema`, `reportthebug-capture-core`, `reportthebug-mcp`) under the maintainer's own npm account; there is no npm organization.
 - Demo GIF: `.github/workflows/demo.yml` is run by hand and uploads `docs/media/demo.gif` as an artifact.
 - Ask the maintainer before any version change, tag, npm publish, Chrome Web Store upload, MCP Registry listing or deploy.
 - Releases publish from GitHub Actions with npm OIDC Trusted Publishing; never `npm publish` locally.

@@ -1,8 +1,8 @@
-# bugcapsule
+# reportthebug
 
 One click bug reports with replay, console errors, network calls and steps in a single local HTML file, plus an MCP server so AI agents can read reports and fix the bug.
 
-![A coupon bug on the sample cart, then the bugcapsule report opened offline: likely cause, steps, console, network and replay](docs/media/demo.gif)
+![A coupon bug on the sample cart, then the reportthebug report opened offline: likely cause, steps, console, network and replay](docs/media/demo.gif)
 
 Status: version 1 built, not released yet.
 
@@ -13,7 +13,7 @@ Status: version 1 built, not released yet.
 - **Private by default.** Passwords, typed values, Authorization and Cookie headers, tokens in URLs, JWTs and API keys are masked before anything is saved. A scan lists anything else that looks private (emails, card numbers) before you save. Nothing leaves your computer until you choose where it goes, and offline mode turns every upload off.
 - **Safe to open.** The report file allows only its own script: captured page code never runs, and the file makes no network requests.
 - **Send it anywhere.** Save the file, copy a Markdown summary, or create a GitHub or Linear issue with your own token.
-- **Made for AI agents.** `bugcapsule-mcp` lets Claude and other MCP clients read a report: errors mapped back to your source files, failed requests, the timeline before the error, and a ranked list of likely causes.
+- **Made for AI agents.** `reportthebug-mcp` lets Claude and other MCP clients read a report: errors mapped back to your source files, failed requests, the timeline before the error, and a ranked list of likely causes.
 
 ## Use it
 
@@ -21,16 +21,16 @@ Status: version 1 built, not released yet.
 
 ```
 pnpm install
-pnpm --filter @bugcapsule/extension-reporter build
+pnpm --filter @reportthebug/extension-reporter build
 ```
 
-2. Open the page with the bug, click the bugcapsule icon and turn on site access, so the last few minutes are kept.
+2. Open the page with the bug, click the reportthebug icon and turn on site access, so the last few minutes are kept.
 3. When something breaks, press **Report bug** (or Alt+Shift+B). Check the review page, draw on the screenshot, then save the file or send an issue.
 
 Try it on the sample apps, each seeded with a known bug:
 
 ```
-pnpm --filter bugcapsule-samples serve
+pnpm --filter reportthebug-samples serve
 ```
 
 ## For AI agents
@@ -65,7 +65,7 @@ pnpm e2e
 
 ## Releases
 
-A tagged release publishes `bugcapsule-bundle-schema`, `bugcapsule-capture-core` and `bugcapsule-mcp` to npm with provenance from GitHub Actions, attaches the Chrome extension zip to the GitHub Release, and lists the MCP server on the MCP Registry. Nothing is published yet.
+A tagged release publishes `reportthebug-bundle-schema`, `reportthebug-capture-core` and `reportthebug-mcp` to npm with provenance from GitHub Actions, attaches the Chrome extension zip to the GitHub Release, and lists the MCP server on the MCP Registry. Nothing is published yet.
 
 ## Docs
 

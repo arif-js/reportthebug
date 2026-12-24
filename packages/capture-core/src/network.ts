@@ -5,7 +5,7 @@
  * Bodies are kept only for text and JSON under a size cap. Everything else keeps metadata only.
  * URLs, headers and bodies are masked before they are emitted.
  */
-import type { BodyCapture, NetworkEntry } from 'bugcapsule-bundle-schema';
+import type { BodyCapture, NetworkEntry } from 'reportthebug-bundle-schema';
 import type { EventSink } from './events.js';
 import { maskBodyText, maskHeaders, maskUrl, type MaskingOptions } from './mask.js';
 import { makeId, now } from './util.js';

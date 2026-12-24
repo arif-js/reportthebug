@@ -5,7 +5,7 @@ import {
   LayoutShiftSchema,
   NetworkEntrySchema,
   StepSchema,
-} from 'bugcapsule-bundle-schema';
+} from 'reportthebug-bundle-schema';
 
 /** A page marker: emitted when a page (re)loads or the URL changes, so a bundle can span reloads. */
 export const PageMarkerSchema = z.object({

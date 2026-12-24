@@ -245,7 +245,7 @@ export interface CreateSecretGistOptions extends GitHubOptions {
 
 function gistFileName(name: string): string {
   const clean = name.replace(/[\\/]+/g, '-').trim();
-  return clean || 'bugcapsule-report.html';
+  return clean || 'reportthebug-report.html';
 }
 
 function checkGistSize(content: string): void {
@@ -288,7 +288,7 @@ function gistFooter(name: string, gist: CreatedGist): string {
 
 function attachedFooter(name?: string): string {
   const file = name ? `\`${name}\`` : 'the report file';
-  return ['---', `**Full report:** ${file} is attached to this issue by the reporter (downloaded from bugcapsule and dropped in here). Open it in any browser; it works offline.`].join('\n');
+  return ['---', `**Full report:** ${file} is attached to this issue by the reporter (downloaded from reportthebug and dropped in here). Open it in any browser; it works offline.`].join('\n');
 }
 
 /**
@@ -312,7 +312,7 @@ export async function sendReportToGitHub(opts: SendReportToGitHubOptions): Promi
   }
 
   const name = gistFileName(report!.filename);
-  const gist = await createSecretGist({ ...base, filename: name, content: report!.html, description: `bugcapsule report: ${cleanTitle(issue.title)}` });
+  const gist = await createSecretGist({ ...base, filename: name, content: report!.html, description: `reportthebug report: ${cleanTitle(issue.title)}` });
   const body = fitBody(issue.body, gistFooter(name, gist), GITHUB_BODY_LIMIT);
   try {
     const created = await createGitHubIssue({ ...base, title: issue.title, body, labels });

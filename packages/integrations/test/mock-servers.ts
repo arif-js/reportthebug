@@ -1,6 +1,6 @@
 /**
  * Small local servers that act like the parts of the GitHub REST API and the
- * Linear GraphQL API that bugcapsule uses. They keep everything in memory and
+ * Linear GraphQL API that reportthebug uses. They keep everything in memory and
  * serve uploaded content back, so unit tests and browser end to end tests can
  * run the full send flows with no account and no network.
  *
