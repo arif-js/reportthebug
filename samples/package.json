@@ -1,6 +1,6 @@
 {
   "name": "reportthebug-samples",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "type": "module",
   "description": "Sample apps seeded with known bugs, used by the end to end tests and for demos.",

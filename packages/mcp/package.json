@@ -1,7 +1,7 @@
 {
   "name": "reportthebug-mcp",
   "mcpName": "io.github.arif-js/reportthebug-mcp",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Local MCP server that lets AI agents read reportthebug bug reports: summary, errors mapped to source, failed requests, timeline, screenshots, ranked suspects and issue drafts. Read only, stdio only.",
   "type": "module",
   "license": "MIT",
