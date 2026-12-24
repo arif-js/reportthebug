@@ -22,6 +22,17 @@
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
+  "keywords": [
+    "bug-report",
+    "session-replay",
+    "rrweb",
+    "network-capture",
+    "console",
+    "masking",
+    "reportthebug"
+  ],
+  "homepage": "https://github.com/arif-js/reportthebug/tree/main/packages/capture-core#readme",
+  "bugs": "https://github.com/arif-js/reportthebug/issues",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/arif-js/reportthebug.git",

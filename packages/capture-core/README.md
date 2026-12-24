@@ -2,6 +2,12 @@
 
 Browser capture shared by bug reports and test recordings: steps with stable locators, DOM changes (rrweb), network, console, layout shifts, masking, a rolling buffer that survives reloads, and bundle read and write. It holds no product specific logic.
 
+## Install
+
+```
+npm install reportthebug-capture-core
+```
+
 ## Quick start
 
 In the page's own world (needed for console and network), at document start:
@@ -54,26 +60,3 @@ Everything exported from the package root is public and follows semver.
 - JSON and form fields with secret like names are masked; JWTs, bearer tokens, private keys and well known API key formats are masked in any text.
 - Typed values are masked by default. Password and card fields are always masked.
 - `assembleBundle` masks everything again, so events captured by older code still come out clean.
-
-## Using it before the first npm release
-
-Build and pack both shared packages from the reportthebug repo:
-
-```
-pnpm install
-pnpm pack:shared
-```
-
-This writes two `.tgz` files to `dist-packs/`. Copy them into the other project (for example `vendor/`) and point to them:
-
-```
-"dependencies": {
-  "reportthebug-capture-core": "file:vendor/reportthebug-capture-core-0.1.0.tgz",
-  "reportthebug-bundle-schema": "file:vendor/reportthebug-bundle-schema-0.1.0.tgz"
-},
-"pnpm": {
-  "overrides": {
-    "reportthebug-bundle-schema": "file:vendor/reportthebug-bundle-schema-0.1.0.tgz"
-  }
-}
-```
