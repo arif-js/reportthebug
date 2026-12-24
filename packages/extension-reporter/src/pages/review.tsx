@@ -5,7 +5,7 @@ import { GIST_WARNING, IntegrationError, OfflineModeError, parseGitHubRepo, send
 import { draftIssue, findSuspects, summarize, toMarkdown } from '@reportthebug/report-tools';
 import { buildReportHtml, reportFileName } from '@reportthebug/report-viewer';
 import { AppShell, Badge, Button, Input, Notice, Section, Textarea, followSystemTheme } from '@reportthebug/ui-kit';
-import { drafts, videos, type Draft } from '../lib/idb.js';
+import { drafts, pruneDrafts, videos, type Draft } from '../lib/idb.js';
 import { finalizeBundle } from '../lib/finalize.js';
 import { loadSettings, type Settings } from '../lib/settings.js';
 import { ScreenshotEditor } from './editor.js';
@@ -45,6 +45,7 @@ function Review(): ReactNode {
 
   useEffect(() => {
     void (async () => {
+      await pruneDrafts().catch(() => undefined);
       const [d, s] = await Promise.all([drafts.get(draftId), loadSettings()]);
       setSettings(s);
       setDraft(d ?? null);

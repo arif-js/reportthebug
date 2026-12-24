@@ -1,6 +1,6 @@
 {
   "name": "reportthebug-bundle-schema",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Versioned zod schema for capture bundles (bug reports and recordings), so old bundles keep loading.",
   "type": "module",
   "license": "MIT",

@@ -57,15 +57,23 @@ export const videos = {
   put: (v: VideoRecord) => run('videos', 'readwrite', (s) => s.put(v)).then(() => undefined),
   get: (id: string) => run<VideoRecord | undefined>('videos', 'readonly', (s) => s.get(id) as IDBRequest<VideoRecord | undefined>),
   delete: (id: string) => run('videos', 'readwrite', (s) => s.delete(id)).then(() => undefined),
+  /** Ids only: videos are large, so they are not read just to list them. */
+  ids: () => run('videos', 'readonly', (s) => s.getAllKeys()).then((keys) => keys.map(String)),
 };
 
-/** Drops drafts older than a day, so unsent reports do not pile up. */
+/** Drops drafts older than a day, and videos older than a day that belong to no draft. */
 export async function pruneDrafts(maxAgeMs = 24 * 60 * 60 * 1000): Promise<void> {
   const cutoff = Date.now() - maxAgeMs;
+  const used = new Set<string>();
   for (const d of await drafts.all()) {
     if (d.createdAt < cutoff) {
       await drafts.delete(d.id);
       if (d.videoId) await videos.delete(d.videoId);
-    }
+    } else if (d.videoId) used.add(d.videoId);
+  }
+  for (const id of await videos.ids()) {
+    if (used.has(id)) continue;
+    const video = await videos.get(id);
+    if (video && video.endedAt < cutoff) await videos.delete(id);
   }
 }

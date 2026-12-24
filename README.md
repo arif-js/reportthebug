@@ -21,7 +21,7 @@ A Chrome extension saves the replay, console errors, network calls and steps in 
 
 ![A coupon bug on the sample cart, then the reportthebug report opened offline: likely cause, steps, console, network and replay](docs/media/demo.gif)
 
-Status: version 0.1.1. The extension is not in the Chrome Web Store yet, so you load it by hand (steps below).
+Status: version 0.1.2. The extension is not in the Chrome Web Store yet, so you load it by hand (steps below).
 
 ## What it does
 
@@ -91,6 +91,7 @@ A tagged release publishes `reportthebug-bundle-schema`, `reportthebug-capture-c
 
 ## Docs
 
+- [Privacy policy](docs/privacy.md): what the extension records, how long it is kept, and when it leaves your computer
 - [Technical analysis](docs/technical-analysis.md): architecture, components, MCP tools
 - [Edge cases](docs/edge-cases.md)
 - [Goals and test cases](docs/goals-and-tests.md): the definition of done for version 1

@@ -2,10 +2,16 @@
  * Browser tests with the extension loaded: goal tests 9, 10, 12 (capture side), 13, 14, 15, 16.
  * Reports made here are saved to test-results/reports/ for the MCP checks and test 20.
  */
+import type { Worker } from '@playwright/test';
 import { describeStep, isFailedRequest } from 'reportthebug-capture-core';
 import { findSuspects, getErrors } from '@reportthebug/report-tools';
 import { startMockGitHub, startMockLinear } from '../packages/integrations/test/mock-servers';
 import { SAMPLES, expect, pressReport, saveReport, setSettings, test } from './helpers';
+
+interface VideoHooks {
+  videos: { put: (v: { id: string; mimeType: string; bytes: Uint8Array; startedAt: number; endedAt: number }) => Promise<void>; ids: () => Promise<string[]> };
+  keepStoppedVideo: (v: { id: string; tabId: number; startedAt: number; endedAt: number; size: number }) => Promise<void>;
+}
 
 test.describe('test 9: each seeded bug shows up with the right step', () => {
   test('thrown error in the cart', async ({ context, worker }) => {
@@ -238,3 +244,37 @@ for (const colorScheme of ['light', 'dark'] as const) {
     expect(Math.abs(colors.example - colors.text)).toBeGreaterThan(40);
   });
 }
+
+test.describe('a video that was stopped before Report', () => {
+  const keepVideo = (worker: Worker, url: string, id: string) =>
+    worker.evaluate(
+      async ([u, videoId]) => {
+        const tab = (await chrome.tabs.query({})).find((t) => t.url === u)!;
+        const api = (globalThis as unknown as { __reportthebugTest: VideoHooks }).__reportthebugTest;
+        const now = Date.now();
+        await api.videos.put({ id: videoId!, mimeType: 'video/webm', bytes: new Uint8Array([1, 2, 3]), startedAt: now - 1000, endedAt: now });
+        await api.keepStoppedVideo({ id: videoId!, tabId: tab.id!, startedAt: now - 1000, endedAt: now, size: 3 });
+      },
+      [url, id],
+    );
+  const videoIds = (worker: Worker) => worker.evaluate(() => (globalThis as unknown as { __reportthebugTest: VideoHooks }).__reportthebugTest.videos.ids());
+
+  test('goes with the next report from that tab', async ({ context, worker }) => {
+    const page = await context.newPage();
+    await page.goto(`${SAMPLES}/cart/`);
+    await keepVideo(worker, page.url(), 'vid-kept');
+    const review = await pressReport(context, worker, page);
+    await expect(review.getByRole('button', { name: 'Save video (.webm)' })).toBeVisible();
+    await page.close();
+    expect(await videoIds(worker)).toEqual(['vid-kept']);
+  });
+
+  test('is deleted when the tab closes', async ({ context, worker }) => {
+    const page = await context.newPage();
+    await page.goto(`${SAMPLES}/cart/`);
+    await keepVideo(worker, page.url(), 'vid-dropped');
+    expect(await videoIds(worker)).toEqual(['vid-dropped']);
+    await page.close();
+    await expect.poll(() => videoIds(worker)).toEqual([]);
+  });
+});
