@@ -1,0 +1,71 @@
+name: Release
+
+# Runs only when a version tag such as v0.1.0 is pushed. Nothing here runs on a normal push.
+# It checks the versions, runs every check, publishes bugcapsule-bundle-schema,
+# bugcapsule-capture-core and bugcapsule-mcp to npm through OIDC Trusted Publishing (no stored
+# token), creates the GitHub Release with the package tarballs and the Chrome extension zip, and
+# then publishes server.json to the MCP Registry.
+#
+# npm Trusted Publisher, set once per package on npmjs.com:
+#   owner: arif-js · repo: bugcapsule · workflow: release.yml
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+  id-token: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: pnpm
+          registry-url: 'https://registry.npmjs.org'
+      - name: Check versions
+        run: node scripts/check-release.mjs --tag "${GITHUB_REF_NAME}"
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build
+      - name: Pack the published packages
+        run: |
+          rm -rf dist-packs
+          pnpm --filter bugcapsule-bundle-schema --filter bugcapsule-capture-core --filter bugcapsule-mcp exec pnpm pack --pack-destination ../../dist-packs
+          ls dist-packs
+      - name: Publish to npm through OIDC Trusted Publishing
+        run: |
+          npm install -g npm@^11.5.1
+          version="${GITHUB_REF_NAME#v}"
+          for pkg in bugcapsule-bundle-schema bugcapsule-capture-core bugcapsule-mcp; do
+            file="dist-packs/$(echo "$pkg" | sed 's/^@//; s/\//-/')-${version}.tgz"
+            if npm view "${pkg}@${version}" version > /dev/null 2>&1; then
+              echo "${pkg}@${version} is already on npm; skipping."
+            else
+              npm publish "$file" --provenance --access public
+            fi
+          done
+      - name: Create the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          cp "packages/extension-reporter/dist/bugcapsule-extension-${version}.zip" dist-packs/
+          (cd dist-packs && sha256sum * > SHA256SUMS && cat SHA256SUMS)
+          if ! gh release view "${GITHUB_REF_NAME}" > /dev/null 2>&1; then
+            gh release create "${GITHUB_REF_NAME}" dist-packs/* --title "${GITHUB_REF_NAME}" --generate-notes
+          fi
+
+  mcp-registry:
+    needs: release
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/mcp-registry.yml

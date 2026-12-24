@@ -1,0 +1,20 @@
+node_modules/
+dist/
+coverage/
+test-results/
+playwright-report/
+.env
+.env.*
+*.log
+.DS_Store
+.vite/
+packages/extension-reporter/build/
+dist-packs/
+packages/extension-reporter/build-test/
+e2e/.build/
+demo-out/
+
+# Private maintainer notes, never committed
+/STATUS.md
+/.agents/skills/release-mcp-package/
+/.claude/skills/release-mcp-package

@@ -1,0 +1,39 @@
+{
+  "name": "@bugcapsule/extension-reporter",
+  "version": "0.1.0",
+  "description": "The bugcapsule Chrome extension: keeps the last few minutes of a tab and turns a bug into one report in one click.",
+  "type": "module",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "build:test": "node scripts/build.mjs --test",
+    "typecheck": "node ../report-viewer/scripts/build-runtime.mjs && tsc -p tsconfig.json --noEmit"
+  },
+  "devDependencies": {
+    "@types/chrome": "^0.3.10",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "fflate": "^0.8.4",
+    "tailwindcss": "^3.4"
+  },
+  "dependencies": {
+    "bugcapsule-capture-core": "workspace:^",
+    "@bugcapsule/integrations": "workspace:^",
+    "@bugcapsule/report-tools": "workspace:^",
+    "@bugcapsule/report-viewer": "workspace:^",
+    "@bugcapsule/ui-kit": "workspace:^",
+    "@radix-ui/react-checkbox": "^1.4.6",
+    "@radix-ui/react-separator": "^1.2.4",
+    "@radix-ui/react-slot": "^1.5.4",
+    "@radix-ui/react-switch": "^1.4.6",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "lucide-react": "^0.525.0",
+    "raditail": "0.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tailwind-merge": "^3.7.3",
+    "zod": "^4.6.7"
+  }
+}

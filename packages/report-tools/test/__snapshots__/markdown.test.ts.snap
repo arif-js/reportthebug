@@ -1,0 +1,48 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`test 8: Markdown summary snapshot for a known report > matches the snapshot 1`] = `
+"## TypeError: Cannot read properties of undefined (reading 'discount')
+
+| | |
+| --- | --- |
+| Page | http://localhost:4173/cart?session=[masked] |
+| Browser | Chrome 141.0.0.0 |
+| OS | Linux |
+| Viewport | 1280×720 (screen 1920×1080 at 1x) |
+| Recorded | 2026-12-24T00:00:00.000Z |
+| Found | 1 error, 1 failed request |
+
+### Likely cause
+
+1. **TypeError: Cannot read properties of undefined (reading 'discount')**: The first uncaught error, 140 ms after: Clicked [data-testid=apply-coupon].
+2. **POST /api/coupons?token=[masked] returned 500**: The request answered 500 Internal Server Error, 10 ms before the first error, so the error likely comes from this response. This points to the backend or the network. The response said: {"error":"coupon service unavailable"}
+3. **Retrying in 5s**: A console warning.
+
+### Steps to reproduce
+
+1. Typed a value into textbox “Coupon code”
+2. Clicked [data-testid=apply-coupon]
+
+### Errors
+
+\`\`\`text
+Uncaught TypeError: Cannot read properties of undefined (reading 'discount')
+    at applyCoupon http://localhost:4173/assets/app.min.js:1:2345
+    at HTMLButtonElement.<anonymous> http://localhost:4173/assets/app.min.js:1:999
+\`\`\`
+
+### Failed requests
+
+| Request | Result | Time |
+| --- | --- | --- |
+| \`POST /api/coupons?token=[masked]\` | 500 | 120 ms |
+
+### Notes
+
+- 4 sensitive values were masked before saving.
+
+Full report with replay, console and network: \`bugcapsule-cart.html\` (open it in any browser, it works offline).
+
+_Made with bugcapsule. The report never left the reporter’s computer until they chose to send it._
+"
+`;

@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Hostile page · Sample shop</title>
+<script>
+  // If this ever runs inside a report viewer, it marks the viewer as broken.
+  try { window.top.document.body.setAttribute('data-pwned', 'inline-script'); } catch (e) {}
+  try { window.top.postMessage('pwned', '*'); } catch (e) {}
+</script>
+</head>
+<body>
+  <main>
+    <h1>Page with scripts</h1>
+    <img src="/missing.png" alt="broken" onerror="try{window.top.document.body.setAttribute('data-pwned','onerror')}catch(e){}">
+    <div onclick="try{window.top.document.body.setAttribute('data-pwned','onclick')}catch(e){}" id="clicky">Click me</div>
+    <a id="jslink" href="javascript:window.top.document.body.setAttribute('data-pwned','href')">A javascript link</a>
+    <button id="log" data-testid="log">Log HTML</button>
+  </main>
+  <script>
+    document.getElementById('log').addEventListener('click', function () {
+      console.error('<img src=x onerror="window.top.document.body.setAttribute(\'data-pwned\',\'console\')">');
+    });
+  </script>
+</body>
+</html>

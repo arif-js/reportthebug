@@ -1,0 +1,45 @@
+{
+  "name": "bugcapsule-capture-core",
+  "version": "0.1.0",
+  "description": "Browser capture core: steps with stable locators, DOM changes, network, console, layout shifts, masking, a rolling buffer and bundle read and write.",
+  "type": "module",
+  "license": "MIT",
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/arif-js/bugcapsule.git",
+    "directory": "packages/capture-core"
+  },
+  "dependencies": {
+    "bugcapsule-bundle-schema": "workspace:^",
+    "fflate": "^0.8.4",
+    "rrweb": "^2.4.2",
+    "zod": "^4.6.7"
+  },
+  "publishConfig": {
+    "access": "public",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "import": "./dist/index.js"
+      }
+    }
+  }
+}

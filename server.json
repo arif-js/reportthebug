@@ -1,0 +1,25 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.arif-js/bugcapsule-mcp",
+  "title": "bugcapsule",
+  "description": "Lets AI agents read local bug reports: errors mapped to source, failed requests and likely causes",
+  "repository": {
+    "url": "https://github.com/arif-js/bugcapsule",
+    "source": "github",
+    "subfolder": "packages/mcp"
+  },
+  "websiteUrl": "https://github.com/arif-js/bugcapsule#readme",
+  "version": "0.1.0",
+  "packages": [
+    {
+      "registryType": "npm",
+      "registryBaseUrl": "https://registry.npmjs.org",
+      "identifier": "bugcapsule-mcp",
+      "version": "0.1.0",
+      "runtimeHint": "npx",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ]
+}

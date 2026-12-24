@@ -1,0 +1,47 @@
+{
+  "name": "bugcapsule-monorepo",
+  "private": true,
+  "description": "One click bug reports with replay, console errors, network calls and steps in a single local HTML file, plus an MCP server for AI agents.",
+  "license": "MIT",
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "pnpm -r --workspace-concurrency=1 run build",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "lint": "eslint .",
+    "typecheck": "pnpm -r run typecheck && tsc -p tsconfig.json",
+    "e2e": "playwright test",
+    "fixtures": "node scripts/make-fixtures.mjs",
+    "pack:shared": "pnpm --filter bugcapsule-bundle-schema --filter bugcapsule-capture-core run build && pnpm --filter bugcapsule-bundle-schema --filter bugcapsule-capture-core exec pnpm pack --pack-destination ../../dist-packs",
+    "demo": "playwright test -c playwright.demo.config.ts"
+  },
+  "devDependencies": {
+    "bugcapsule-capture-core": "workspace:*",
+    "@bugcapsule/integrations": "workspace:*",
+    "@bugcapsule/report-tools": "workspace:*",
+    "@bugcapsule/report-viewer": "workspace:*",
+    "@eslint/js": "^9.39.5",
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "@playwright/test": "1.66.1",
+    "@types/chrome": "^0.3.10",
+    "@types/node": "^22.20.8",
+    "@vitest/coverage-v8": "^3.2.7",
+    "esbuild": "^0.28.2",
+    "eslint": "^9.39.5",
+    "fake-indexeddb": "^6.2.9",
+    "globals": "^17.15.1",
+    "happy-dom": "^21.0.4",
+    "typescript": "~5.9.3",
+    "typescript-eslint": "^8.77.0",
+    "vitest": "^3.2.7"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild"
+    ]
+  },
+  "type": "module"
+}
