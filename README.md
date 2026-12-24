@@ -4,7 +4,7 @@ One click bug reports with replay, console errors, network calls and steps in a 
 
 ![A coupon bug on the sample cart, then the reportthebug report opened offline: likely cause, steps, console, network and replay](docs/media/demo.gif)
 
-Status: version 0.1.0. The extension is not in the Chrome Web Store yet, so you load it by hand (steps below).
+Status: version 0.1.1. The extension is not in the Chrome Web Store yet, so you load it by hand (steps below).
 
 ## What it does
 
@@ -17,15 +17,16 @@ Status: version 0.1.0. The extension is not in the Chrome Web Store yet, so you 
 
 ## Use it
 
-1. Build the extension and load it in Chrome (`chrome://extensions`, Developer mode, Load unpacked, pick `packages/extension-reporter/build`):
+1. Download `reportthebug-extension-<version>.zip` from the [latest release](https://github.com/arif-js/reportthebug/releases/latest) and unzip it. In Chrome, open `chrome://extensions`, turn on Developer mode, press **Load unpacked** and pick the unzipped folder.
+2. Open the page with the bug, click the reportthebug icon and turn on site access, so the last few minutes are kept.
+3. When something breaks, press **Report bug** (or Alt+Shift+B). Check the review page, draw on the screenshot, then save the file or send an issue.
+
+To build the extension yourself, run this and load `packages/extension-reporter/build` instead:
 
 ```
 pnpm install
 pnpm --filter @reportthebug/extension-reporter build
 ```
-
-2. Open the page with the bug, click the reportthebug icon and turn on site access, so the last few minutes are kept.
-3. When something breaks, press **Report bug** (or Alt+Shift+B). Check the review page, draw on the screenshot, then save the file or send an issue.
 
 Try it on the sample apps, each seeded with a known bug:
 

@@ -1,6 +1,6 @@
 {
   "name": "@reportthebug/report-tools",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Reads bug reports and answers questions about them: summary, errors with source mapped stacks, failed requests, timeline, ranked suspects, Markdown and issue drafts.",
   "type": "module",
   "license": "MIT",

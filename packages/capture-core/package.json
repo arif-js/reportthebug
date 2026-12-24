@@ -1,6 +1,6 @@
 {
   "name": "reportthebug-capture-core",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Browser capture core: steps with stable locators, DOM changes, network, console, layout shifts, masking, a rolling buffer and bundle read and write.",
   "type": "module",
   "license": "MIT",
