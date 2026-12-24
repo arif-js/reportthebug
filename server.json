@@ -9,6 +9,13 @@
     "subfolder": "packages/mcp"
   },
   "websiteUrl": "https://github.com/arif-js/reportthebug#readme",
+  "icons": [
+    {
+      "src": "https://raw.githubusercontent.com/arif-js/reportthebug/main/docs/media/icon.png",
+      "mimeType": "image/png",
+      "sizes": ["512x512"]
+    }
+  ],
   "version": "0.1.2",
   "packages": [
     {

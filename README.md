@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="docs/media/icon.png" alt="reportthebug icon: a green bug between code brackets" width="112" height="112">
+
 # reportthebug
 
 **One click bug reports that your AI agent can read and fix.**
