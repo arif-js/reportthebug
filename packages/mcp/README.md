@@ -10,6 +10,7 @@ Point Claude, Cursor or any MCP client at a report made by the reportthebug Chro
 [![CI](https://github.com/arif-js/reportthebug/actions/workflows/ci.yml/badge.svg)](https://github.com/arif-js/reportthebug/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://github.com/arif-js/reportthebug/blob/main/LICENSE)
 [![MCP](https://img.shields.io/badge/MCP-server-8A2BE2)](https://modelcontextprotocol.io)
+[![Glama](https://glama.ai/mcp/servers/arif-js/reportthebug/badges/score.svg)](https://glama.ai/mcp/servers/arif-js/reportthebug)
 [![Node](https://img.shields.io/node/v/reportthebug-mcp)](https://nodejs.org)
 
 [Setup](#setup) · [Command line](#command-line) · [Tools](#tools) · [Safety rules](#safety-rules) · [Agent workflows](#agent-workflows) · [Development](#development)
