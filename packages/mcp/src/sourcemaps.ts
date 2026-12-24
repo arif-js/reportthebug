@@ -7,7 +7,7 @@ import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { RawSourceMap } from 'source-map-js';
 import { z } from 'zod';
-import type { SourceMapLoader } from '@bugcapsule/report-tools';
+import type { SourceMapLoader } from '@reportthebug/report-tools';
 
 const SKIP_ALWAYS = new Set(['.git', '.hg', '.svn']);
 const MAX_INDEX_FILES = 100_000;

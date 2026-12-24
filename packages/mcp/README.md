@@ -1,8 +1,8 @@
-# bugcapsule-mcp
+# reportthebug-mcp
 
-A local MCP server that lets AI agents read bugcapsule bug reports and find the cause of a bug.
+A local MCP server that lets AI agents read reportthebug bug reports and find the cause of a bug.
 
-A bugcapsule report is one file made by the bugcapsule browser extension: a `.html` report, a `.bugcapsule.zip` bundle or a bundle `.json` file. It holds what the user did, console errors, network calls, screenshots and device details, with secrets masked. This server answers questions about those files: what happened, which line threw, which request failed, what the user did right before it, and what the screen looked like.
+A reportthebug report is one file made by the reportthebug browser extension: a `.html` report, a `.reportthebug.zip` bundle or a bundle `.json` file. It holds what the user did, console errors, network calls, screenshots and device details, with secrets masked. This server answers questions about those files: what happened, which line threw, which request failed, what the user did right before it, and what the screen looked like.
 
 It runs on your machine over stdio. Nothing listens on a port, nothing is uploaded and nothing is fetched over the network. All tools are read only.
 
@@ -15,10 +15,10 @@ You need Node.js 20 or newer.
 Run this in your project folder:
 
 ```
-claude mcp add bugcapsule -- npx -y bugcapsule-mcp
+claude mcp add reportthebug -- npx -y reportthebug-mcp
 ```
 
-The server looks for reports in the folder Claude Code runs in, and in a `bugcapsule-reports` folder inside it.
+The server looks for reports in the folder Claude Code runs in, and in a `reportthebug-reports` folder inside it.
 
 ### Claude Desktop
 
@@ -27,9 +27,9 @@ Claude Desktop does not start servers in your project folder, so pass the folder
 ```json
 {
   "mcpServers": {
-    "bugcapsule": {
+    "reportthebug": {
       "command": "npx",
-      "args": ["-y", "bugcapsule-mcp", "--dir", "/path/to/your/project"]
+      "args": ["-y", "reportthebug-mcp", "--dir", "/path/to/your/project"]
     }
   }
 }
@@ -37,28 +37,28 @@ Claude Desktop does not start servers in your project folder, so pass the folder
 
 ### Other MCP clients
 
-Any client that can start a stdio server works. The command is `npx -y bugcapsule-mcp`, with `--dir <folder>` when the client does not start it in your project folder.
+Any client that can start a stdio server works. The command is `npx -y reportthebug-mcp`, with `--dir <folder>` when the client does not start it in your project folder.
 
 ### Before the npm release
 
-Build it from the bugcapsule repo and point your client at the built file:
+Build it from the reportthebug repo and point your client at the built file:
 
 ```
 pnpm install
-pnpm --filter bugcapsule-mcp build
-claude mcp add bugcapsule -- node /path/to/bugcapsule/packages/mcp/dist/cli.js
+pnpm --filter reportthebug-mcp build
+claude mcp add reportthebug -- node /path/to/reportthebug/packages/mcp/dist/cli.js
 ```
 
 ## Command line
 
 ```
-bugcapsule-mcp
-bugcapsule-mcp --dir /path/to/your/project
-bugcapsule-mcp --version
-bugcapsule-mcp --help
+reportthebug-mcp
+reportthebug-mcp --dir /path/to/your/project
+reportthebug-mcp --version
+reportthebug-mcp --help
 ```
 
-`--dir` sets the working folder: where reports are looked for and where relative paths start. You can also set it with the `BUGCAPSULE_DIR` environment variable. The default is the folder the server was started in.
+`--dir` sets the working folder: where reports are looked for and where relative paths start. You can also set it with the `REPORTTHEBUG_DIR` environment variable. The default is the folder the server was started in.
 
 ## Tools
 
@@ -131,10 +131,10 @@ From the repo root:
 
 ```
 pnpm install
-pnpm --filter bugcapsule-mcp build
+pnpm --filter reportthebug-mcp build
 npx vitest run packages/mcp
 npx eslint packages/mcp
 npx tsc -p packages/mcp/tsconfig.json
 ```
 
-The build bundles the workspace packages (`@bugcapsule/report-tools`, `bugcapsule-capture-core`, `bugcapsule-bundle-schema`) into `dist/` with esbuild and keeps real npm packages as dependencies. The CLI is `dist/cli.js`.
+The build bundles the workspace packages (`@reportthebug/report-tools`, `reportthebug-capture-core`, `reportthebug-bundle-schema`) into `dist/` with esbuild and keeps real npm packages as dependencies. The CLI is `dist/cli.js`.

@@ -1,13 +1,13 @@
 {
-  "name": "bugcapsule-mcp",
-  "mcpName": "io.github.arif-js/bugcapsule-mcp",
+  "name": "reportthebug-mcp",
+  "mcpName": "io.github.arif-js/reportthebug-mcp",
   "version": "0.1.0",
-  "description": "Local MCP server that lets AI agents read bugcapsule bug reports: summary, errors mapped to source, failed requests, timeline, screenshots, ranked suspects and issue drafts. Read only, stdio only.",
+  "description": "Local MCP server that lets AI agents read reportthebug bug reports: summary, errors mapped to source, failed requests, timeline, screenshots, ranked suspects and issue drafts. Read only, stdio only.",
   "type": "module",
   "license": "MIT",
   "private": false,
   "bin": {
-    "bugcapsule-mcp": "./dist/cli.js"
+    "reportthebug-mcp": "./dist/cli.js"
   },
   "main": "./dist/index.js",
   "exports": {
@@ -33,7 +33,7 @@
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/arif-js/bugcapsule.git",
+    "url": "git+https://github.com/arif-js/reportthebug.git",
     "directory": "packages/mcp"
   },
   "scripts": {
@@ -47,7 +47,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "bugcapsule-capture-core": "workspace:^",
-    "@bugcapsule/report-tools": "workspace:^"
+    "reportthebug-capture-core": "workspace:^",
+    "@reportthebug/report-tools": "workspace:^"
   }
 }

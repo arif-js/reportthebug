@@ -4,9 +4,9 @@
  */
 import { CapturedEventSchema, type CapturedEvent, type EventSink } from './events.js';
 
-const TAG = '__bugcapsuleCapture';
+const TAG = '__reportthebugCapture';
 
-export function createBridgeSender(win: Window, channel = 'bugcapsule'): EventSink {
+export function createBridgeSender(win: Window, channel = 'reportthebug'): EventSink {
   return (event: CapturedEvent) => {
     try {
       win.postMessage({ [TAG]: channel, event }, '*');
@@ -17,7 +17,7 @@ export function createBridgeSender(win: Window, channel = 'bugcapsule'): EventSi
 }
 
 /** Listens for bridged events. Invalid or foreign messages are ignored. Returns an unsubscribe. */
-export function listenBridge(win: Window, onEvent: EventSink, channel = 'bugcapsule'): () => void {
+export function listenBridge(win: Window, onEvent: EventSink, channel = 'reportthebug'): () => void {
   const handler = (message: MessageEvent) => {
     if (message.source !== win) return;
     const data = message.data as Record<string, unknown> | null;

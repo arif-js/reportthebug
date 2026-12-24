@@ -2,8 +2,8 @@
  * Browser tests with the extension loaded: goal tests 9, 10, 12 (capture side), 13, 14, 15, 16.
  * Reports made here are saved to test-results/reports/ for the MCP checks and test 20.
  */
-import { describeStep, isFailedRequest } from 'bugcapsule-capture-core';
-import { findSuspects, getErrors } from '@bugcapsule/report-tools';
+import { describeStep, isFailedRequest } from 'reportthebug-capture-core';
+import { findSuspects, getErrors } from '@reportthebug/report-tools';
 import { startMockGitHub, startMockLinear } from '../packages/integrations/test/mock-servers';
 import { SAMPLES, expect, pressReport, saveReport, setSettings, test } from './helpers';
 
@@ -149,7 +149,7 @@ test('test 14: GitHub issue with a readable summary and a reachable report', asy
     const rawUrl = Object.values(gist.files)[0]!.raw_url;
     expect(issue.body).toContain(rawUrl);
     const raw = await (await fetch(rawUrl)).text();
-    expect(raw).toContain('id="bugcapsule-data"');
+    expect(raw).toContain('id="reportthebug-data"');
   } finally {
     await github.close();
   }
@@ -213,7 +213,7 @@ test('Report on a browser page is refused with a reason', async ({ context, work
     // toolbar button there, so pick the newest tab.
     const tabs = await chrome.tabs.query({});
     const tab = tabs.sort((a, b) => (b.id ?? 0) - (a.id ?? 0))[0]!;
-    const api = (globalThis as unknown as { __bugcapsuleTest: { report: (id: number) => Promise<{ ok: boolean; error?: string }> } }).__bugcapsuleTest;
+    const api = (globalThis as unknown as { __reportthebugTest: { report: (id: number) => Promise<{ ok: boolean; error?: string }> } }).__reportthebugTest;
     return api.report(tab.id!);
   });
   expect(result.ok).toBe(false);

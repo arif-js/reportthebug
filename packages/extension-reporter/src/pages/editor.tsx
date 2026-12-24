@@ -3,7 +3,7 @@
  * Blur pixelates the area for real, so hidden text cannot be read back from the image.
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Button } from '@bugcapsule/ui-kit';
+import { Button } from '@reportthebug/ui-kit';
 
 export type Tool = 'arrow' | 'box' | 'text' | 'blur';
 

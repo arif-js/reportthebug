@@ -1,6 +1,6 @@
-# @bugcapsule/integrations
+# @reportthebug/integrations
 
-GitHub and Linear clients for bugcapsule. They run inside the extension's service worker (and in Node tests) with the user's own token. They use only `fetch`, and every answer from an API is checked with zod.
+GitHub and Linear clients for reportthebug. They run inside the extension's service worker (and in Node tests) with the user's own token. They use only `fetch`, and every answer from an API is checked with zod.
 
 ## Offline mode
 
@@ -14,7 +14,7 @@ await sendReportToGitHub({ ...options, offline });
 ## GitHub
 
 ```ts
-import { GIST_WARNING, parseGitHubRepo, sendReportToGitHub, verifyGitHub } from '@bugcapsule/integrations';
+import { GIST_WARNING, parseGitHubRepo, sendReportToGitHub, verifyGitHub } from '@reportthebug/integrations';
 
 const { owner, repo } = parseGitHubRepo('acme/shop')!;
 await verifyGitHub({ token, owner, repo });
@@ -23,7 +23,7 @@ const out = await sendReportToGitHub({
   owner,
   repo,
   issue: { title, body, labels },
-  report: { filename: 'bugcapsule-cart.html', html },
+  report: { filename: 'reportthebug-cart.html', html },
   attachAs: 'gist',
 });
 ```
@@ -37,7 +37,7 @@ const out = await sendReportToGitHub({
 ## Linear
 
 ```ts
-import { sendReportToLinear, verifyLinear } from '@bugcapsule/integrations';
+import { sendReportToLinear, verifyLinear } from '@reportthebug/integrations';
 
 const { teams } = await verifyLinear({ apiKey });
 const out = await sendReportToLinear({ apiKey, teamId: teams[0]!.id, issue: { title, body }, report: { filename, html } });
@@ -62,7 +62,7 @@ npx vitest run packages/integrations
 - `test/live.test.ts` runs goal tests 14 and 15 against the real APIs only when these are set, and is skipped otherwise:
 
 ```
-BUGCAPSULE_TEST_GITHUB_TOKEN=... BUGCAPSULE_TEST_GITHUB_REPO=owner/name BUGCAPSULE_TEST_LINEAR_KEY=... BUGCAPSULE_TEST_LINEAR_TEAM=ENG npx vitest run packages/integrations/test/live.test.ts
+REPORTTHEBUG_TEST_GITHUB_TOKEN=... REPORTTHEBUG_TEST_GITHUB_REPO=owner/name REPORTTHEBUG_TEST_LINEAR_KEY=... REPORTTHEBUG_TEST_LINEAR_TEAM=ENG npx vitest run packages/integrations/test/live.test.ts
 ```
 
 Each live run leaves one issue in each place (and one secret gist on GitHub).

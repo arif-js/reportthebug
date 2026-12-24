@@ -26,7 +26,7 @@ const common = {
   target: 'chrome120',
   conditions: ['source'],
   legalComments: 'none',
-  define: { 'process.env.NODE_ENV': '"production"', __BUGCAPSULE_VERSION__: JSON.stringify(pkg.version), __BUGCAPSULE_TEST__: JSON.stringify(test) },
+  define: { 'process.env.NODE_ENV': '"production"', __REPORTTHEBUG_VERSION__: JSON.stringify(pkg.version), __REPORTTHEBUG_TEST__: JSON.stringify(test) },
   logLevel: 'warning',
 };
 
@@ -50,8 +50,8 @@ execFileSync(process.execPath, [join(root, 'scripts/icons.mjs'), join(out, 'icon
 const icons = { 16: 'icons/icon-16.png', 32: 'icons/icon-32.png', 48: 'icons/icon-48.png', 128: 'icons/icon-128.png' };
 const manifest = {
   manifest_version: 3,
-  name: 'bugcapsule',
-  short_name: 'bugcapsule',
+  name: 'reportthebug',
+  short_name: 'reportthebug',
   version: pkg.version,
   description: 'One click bug reports: replay, console errors, network calls and steps in one private file.',
   minimum_chrome_version: '120',
@@ -78,7 +78,7 @@ if (!test) {
   };
   walk(out);
   mkdirSync(join(root, 'dist'), { recursive: true });
-  writeFileSync(join(root, 'dist', `bugcapsule-extension-${pkg.version}.zip`), zipSync(files));
+  writeFileSync(join(root, 'dist', `reportthebug-extension-${pkg.version}.zip`), zipSync(files));
 }
 const size = (f) => (statSync(join(out, f)).size / 1024).toFixed(0);
 console.log(`extension built in ${out}: content ${size('content.js')} KB, page hook ${size('page-hook.js')} KB, worker ${size('background.js')} KB, review ${size('review.js')} KB`);

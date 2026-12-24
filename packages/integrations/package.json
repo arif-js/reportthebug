@@ -1,7 +1,7 @@
 {
-  "name": "@bugcapsule/integrations",
+  "name": "@reportthebug/integrations",
   "version": "0.1.0",
-  "description": "GitHub and Linear clients for bugcapsule. They run in the extension with the user's own token, and offline mode stops every request.",
+  "description": "GitHub and Linear clients for reportthebug. They run in the extension with the user's own token, and offline mode stops every request.",
   "type": "module",
   "license": "MIT",
   "private": true,

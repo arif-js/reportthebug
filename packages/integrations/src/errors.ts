@@ -26,7 +26,7 @@ export class IntegrationError extends Error {
   }
 }
 
-export const OFFLINE_MESSAGE = 'Offline mode is on, so bugcapsule sent nothing. Turn offline mode off in settings to send reports to GitHub or Linear.';
+export const OFFLINE_MESSAGE = 'Offline mode is on, so reportthebug sent nothing. Turn offline mode off in settings to send reports to GitHub or Linear.';
 
 /** Thrown by the guarded fetch before any request when offline mode is on. */
 export class OfflineModeError extends Error {

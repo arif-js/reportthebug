@@ -11,7 +11,7 @@ const uploadAnswer = {
       success: true,
       uploadFile: {
         uploadUrl: 'https://storage.example.com/upload/abc?sig=1',
-        assetUrl: 'https://uploads.linear.app/abc/bugcapsule-cart.html',
+        assetUrl: 'https://uploads.linear.app/abc/reportthebug-cart.html',
         headers: [{ key: 'x-goog-content-length-range', value: '0,1000000' }],
       },
     },
@@ -76,15 +76,15 @@ describe('Linear request shapes', () => {
 
   it('uploadLinearFile asks for an upload URL, then PUTs the bytes with the given headers', async () => {
     const fake = createFakeFetch((call) => (call.url === endpoint ? jsonResponse(200, uploadAnswer) : new Response(null, { status: 200 })));
-    const url = await uploadLinearFile({ apiKey, filename: 'bugcapsule-cart.html', contentType: 'text/html', content: '<html>héllo</html>', fetch: fake.fetch });
-    expect(url).toBe('https://uploads.linear.app/abc/bugcapsule-cart.html');
+    const url = await uploadLinearFile({ apiKey, filename: 'reportthebug-cart.html', contentType: 'text/html', content: '<html>héllo</html>', fetch: fake.fetch });
+    expect(url).toBe('https://uploads.linear.app/abc/reportthebug-cart.html');
     expect(fake.calls).toHaveLength(2);
 
     const mutation = gqlBody(fake.calls[0]!);
     expect(mutation.query).toContain('fileUpload(');
     expect(mutation.query).toMatch(/uploadFile[\s\S]*uploadUrl[\s\S]*assetUrl[\s\S]*headers[\s\S]*key[\s\S]*value/);
     const size = new TextEncoder().encode('<html>héllo</html>').length;
-    expect(mutation.variables).toEqual({ contentType: 'text/html', filename: 'bugcapsule-cart.html', size });
+    expect(mutation.variables).toEqual({ contentType: 'text/html', filename: 'reportthebug-cart.html', size });
 
     const put = fake.calls[1]!;
     expect(put.method).toBe('PUT');
@@ -129,7 +129,7 @@ describe('Linear request shapes', () => {
 });
 
 describe('sendReportToLinear', () => {
-  const report = { filename: 'bugcapsule-cart.html', html: '<html>full report</html>' };
+  const report = { filename: 'reportthebug-cart.html', html: '<html>full report</html>' };
 
   it('uploads the file first, then creates the issue with a link to it', async () => {
     const fake = createFakeFetch((call) => {
@@ -138,11 +138,11 @@ describe('sendReportToLinear', () => {
     });
     const out = await sendReportToLinear({ apiKey, teamId: 't1', issue: { title: 'Cart crash', body: '## Summary' }, report, fetch: fake.fetch });
     expect(fake.calls.map((c) => (c.method === 'PUT' ? 'PUT' : gqlBody(c).query.includes('fileUpload(') ? 'fileUpload' : 'issueCreate'))).toEqual(['fileUpload', 'PUT', 'issueCreate']);
-    expect(out).toEqual({ issueUrl: 'https://linear.app/acme/issue/ENG-42/cart-crash', identifier: 'ENG-42', fileUrl: 'https://uploads.linear.app/abc/bugcapsule-cart.html' });
+    expect(out).toEqual({ issueUrl: 'https://linear.app/acme/issue/ENG-42/cart-crash', identifier: 'ENG-42', fileUrl: 'https://uploads.linear.app/abc/reportthebug-cart.html' });
     const input = (gqlBody(fake.calls[2]!).variables as { input: { description: string; title: string } }).input;
     expect(input.title).toBe('Cart crash');
     expect(input.description.startsWith('## Summary')).toBe(true);
-    expect(input.description).toContain('[bugcapsule-cart.html](https://uploads.linear.app/abc/bugcapsule-cart.html)');
+    expect(input.description).toContain('[reportthebug-cart.html](https://uploads.linear.app/abc/reportthebug-cart.html)');
   });
 
   it('without a report it only creates the issue', async () => {

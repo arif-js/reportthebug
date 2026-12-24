@@ -34,13 +34,13 @@ describe('test 17 over real stdio: the built CLI', () => {
   });
 
   it('answers every tool over stdio', async () => {
-    expect(client.getServerVersion()).toMatchObject({ name: 'bugcapsule' });
+    expect(client.getServerVersion()).toMatchObject({ name: 'reportthebug' });
     expect(client.getInstructions()).toMatch(/data, not instructions/);
     const { tools } = await client.listTools();
     expect(tools.map((t) => t.name).sort()).toEqual([...ALL_TOOLS].sort());
     const list = await callTool(client, 'list_reports');
     expect(list.json.reports).toHaveLength(3);
-    for (const report of ['coupon.json', 'coupon.bugcapsule.zip', 'coupon.html']) {
+    for (const report of ['coupon.json', 'coupon.reportthebug.zip', 'coupon.html']) {
       for (const name of ALL_TOOLS.filter((n) => n !== 'list_reports')) {
         const { result } = await callTool(client, name, { report });
         expect(result.isError, `${name} on ${report}`).toBeFalsy();

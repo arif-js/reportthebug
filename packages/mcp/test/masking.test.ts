@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { join } from 'node:path';
-import { encodeBundleZip, type Bundle } from 'bugcapsule-capture-core';
+import { encodeBundleZip, type Bundle } from 'reportthebug-capture-core';
 import { ALL_TOOLS, connect } from './client.js';
 import { couponReport, reportHtml, tempDir, writeFile } from './fixture.js';
 
@@ -37,7 +37,7 @@ describe('test 19: masked values stay masked in every MCP answer', () => {
     writeFile(join(dir, 'leaky.json'), JSON.stringify(bundle));
     // The file itself holds the raw secrets, so only the server's own masking can hide them.
     for (const secret of SECRETS) expect(JSON.stringify(bundle)).toContain(secret);
-    writeFile(join(dir, 'leaky.bugcapsule.zip'), encodeBundleZip(bundle));
+    writeFile(join(dir, 'leaky.reportthebug.zip'), encodeBundleZip(bundle));
     writeFile(join(dir, 'leaky.html'), reportHtml(bundle));
     session = await connect(dir);
   });
@@ -46,7 +46,7 @@ describe('test 19: masked values stay masked in every MCP answer', () => {
     await session.close();
   });
 
-  for (const file of ['leaky.json', 'leaky.bugcapsule.zip', 'leaky.html']) {
+  for (const file of ['leaky.json', 'leaky.reportthebug.zip', 'leaky.html']) {
     it(`no secret appears in any tool answer for ${file}`, async () => {
       const calls: Array<[string, Record<string, unknown>]> = [
         ['list_reports', {}],
@@ -70,8 +70,8 @@ describe('test 19: masked values stay masked in every MCP answer', () => {
   }
 
   it('error messages are masked too', async () => {
-    writeFile(join(dir, `broken-${API_KEY}.bugcapsule.zip`), 'not a zip');
-    const { text, result } = await session.call('get_report_summary', { report: `broken-${API_KEY}.bugcapsule.zip` });
+    writeFile(join(dir, `broken-${API_KEY}.reportthebug.zip`), 'not a zip');
+    const { text, result } = await session.call('get_report_summary', { report: `broken-${API_KEY}.reportthebug.zip` });
     expect(result.isError).toBe(true);
     expect(text).not.toContain(API_KEY);
   });

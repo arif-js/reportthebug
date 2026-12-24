@@ -39,7 +39,7 @@ export function unexpected(service: IntegrationService, status: number, cause?: 
   return new IntegrationError({
     service,
     status,
-    message: `${serviceName(service)} sent an answer bugcapsule did not expect. Check the API address in settings, then try again.`,
+    message: `${serviceName(service)} sent an answer reportthebug did not expect. Check the API address in settings, then try again.`,
     cause,
   });
 }

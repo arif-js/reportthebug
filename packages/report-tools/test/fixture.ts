@@ -1,4 +1,4 @@
-import { assembleBundle, DOM_EVENT, type Bundle, type CapturedEvent } from 'bugcapsule-capture-core';
+import { assembleBundle, DOM_EVENT, type Bundle, type CapturedEvent } from 'reportthebug-capture-core';
 
 const T = 1_766_534_400_000;
 
@@ -68,7 +68,7 @@ export function knownReport(): Bundle {
       language: 'en-US',
       timezone: 'UTC',
     },
-    generator: { name: 'bugcapsule', version: '0.1.0' },
+    generator: { name: 'reportthebug', version: '0.1.0' },
     createdAt: '2026-12-24T00:00:00.000Z',
   });
 }

@@ -1,4 +1,4 @@
-# bugcapsule: goals and test cases
+# reportthebug: goals and test cases
 
 ## Goal for version 1
 
@@ -8,7 +8,7 @@ Work loop for every phase: write the tests first, build, run, fix, repeat until 
 
 ## Shared code
 
-This repo hosts the shared `capture-core` and `bundle-schema` packages that clickspec also uses. Keep them free of bugcapsule only logic, version them with semver, and publish them to npm.
+This repo hosts the shared `capture-core` and `bundle-schema` packages that clickspec also uses. Keep them free of reportthebug only logic, version them with semver, and publish them to npm.
 
 ## Test cases
 

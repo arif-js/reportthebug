@@ -2,7 +2,7 @@
  * Bundle wide masking (defense in depth, run when a bundle is built) and the redaction scan
  * that lists anything risky left in a bundle before it is saved or sent.
  */
-import type { Bundle, RedactionFinding } from 'bugcapsule-bundle-schema';
+import type { Bundle, RedactionFinding } from 'reportthebug-bundle-schema';
 import {
   MASKED_VALUE,
   MaskCounter,

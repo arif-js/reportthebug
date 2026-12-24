@@ -74,7 +74,7 @@ export class IdbChunkStore implements ChunkStore {
   private dbPromise: Promise<IDBDatabase> | undefined;
 
   constructor(
-    private readonly dbName = 'bugcapsule-buffer',
+    private readonly dbName = 'reportthebug-buffer',
     private readonly factory: IDBFactory = globalThis.indexedDB,
   ) {}
 

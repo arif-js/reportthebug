@@ -1,5 +1,5 @@
 {
-  "name": "bugcapsule-monorepo",
+  "name": "reportthebug-monorepo",
   "private": true,
   "description": "One click bug reports with replay, console errors, network calls and steps in a single local HTML file, plus an MCP server for AI agents.",
   "license": "MIT",
@@ -15,14 +15,14 @@
     "typecheck": "pnpm -r run typecheck && tsc -p tsconfig.json",
     "e2e": "playwright test",
     "fixtures": "node scripts/make-fixtures.mjs",
-    "pack:shared": "pnpm --filter bugcapsule-bundle-schema --filter bugcapsule-capture-core run build && pnpm --filter bugcapsule-bundle-schema --filter bugcapsule-capture-core exec pnpm pack --pack-destination ../../dist-packs",
+    "pack:shared": "pnpm --filter reportthebug-bundle-schema --filter reportthebug-capture-core run build && pnpm --filter reportthebug-bundle-schema --filter reportthebug-capture-core exec pnpm pack --pack-destination ../../dist-packs",
     "demo": "playwright test -c playwright.demo.config.ts"
   },
   "devDependencies": {
-    "bugcapsule-capture-core": "workspace:*",
-    "@bugcapsule/integrations": "workspace:*",
-    "@bugcapsule/report-tools": "workspace:*",
-    "@bugcapsule/report-viewer": "workspace:*",
+    "reportthebug-capture-core": "workspace:*",
+    "@reportthebug/integrations": "workspace:*",
+    "@reportthebug/report-tools": "workspace:*",
+    "@reportthebug/report-viewer": "workspace:*",
     "@eslint/js": "^9.39.5",
     "@modelcontextprotocol/sdk": "^1.32.3",
     "@playwright/test": "1.66.1",

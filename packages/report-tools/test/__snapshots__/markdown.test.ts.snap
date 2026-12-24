@@ -41,8 +41,8 @@ Uncaught TypeError: Cannot read properties of undefined (reading 'discount')
 
 - 4 sensitive values were masked before saving.
 
-Full report with replay, console and network: \`bugcapsule-cart.html\` (open it in any browser, it works offline).
+Full report with replay, console and network: \`reportthebug-cart.html\` (open it in any browser, it works offline).
 
-_Made with bugcapsule. The report never left the reporter’s computer until they chose to send it._
+_Made with reportthebug. The report never left the reporter’s computer until they chose to send it._
 "
 `;

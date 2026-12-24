@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createHash } from 'node:crypto';
-import { assembleBundle, DOM_EVENT, type CapturedEvent } from 'bugcapsule-capture-core';
-import { loadReport } from '@bugcapsule/report-tools';
+import { assembleBundle, DOM_EVENT, type CapturedEvent } from 'reportthebug-capture-core';
+import { loadReport } from '@reportthebug/report-tools';
 import { buildReportHtml, reportCsp, reportFileName } from '../src/index.js';
 
 const T = 1_766_534_400_000;
@@ -31,7 +31,7 @@ function bundleWithHostileContent() {
     { kind: 'console', t: T + 10, data: { id: 'c1', t: T + 10, level: 'error', source: 'console', message: '</script><script>alert("x")</script><img src=x onerror=alert(2)>', count: 1 } },
     { kind: 'network', t: T + 20, data: { id: 'n1', t: T + 20, type: 'fetch', method: 'GET', url: 'https://api.example.com/x', status: 500, requestHeaders: {}, responseHeaders: {}, responseBody: { kind: 'text', text: '</script><!-- <script src="https://evil.example.com/x.js"></script>' } } },
   ];
-  return assembleBundle({ kind: 'report', events, environment: { url: 'https://shop.example.com/cart', userAgent: 'UA', browser: { name: 'Chrome', version: '141' }, os: { name: 'Linux', version: '' }, screen: { width: 1, height: 1, pixelRatio: 1 }, viewport: { width: 1280, height: 720 } }, generator: { name: 'bugcapsule', version: '0.1.0' }, createdAt: '2026-12-24T10:15:00.000Z' });
+  return assembleBundle({ kind: 'report', events, environment: { url: 'https://shop.example.com/cart', userAgent: 'UA', browser: { name: 'Chrome', version: '141' }, os: { name: 'Linux', version: '' }, screen: { width: 1, height: 1, pixelRatio: 1 }, viewport: { width: 1280, height: 720 } }, generator: { name: 'reportthebug', version: '0.1.0' }, createdAt: '2026-12-24T10:15:00.000Z' });
 }
 
 describe('test 7: the report file inlines all data and loads nothing from outside', () => {
@@ -52,7 +52,7 @@ describe('test 7: the report file inlines all data and loads nothing from outsid
   it('has exactly two script elements: the data (not JavaScript) and the viewer', () => {
     const scripts = Array.from(html.matchAll(/<script([^>]*)>/gi));
     expect(scripts).toHaveLength(2);
-    expect(scripts[0]![1]).toContain('type="application/x-bugcapsule+gzip"');
+    expect(scripts[0]![1]).toContain('type="application/x-reportthebug+gzip"');
     expect(scripts[1]![1]).toBe('');
     expect((html.match(/<\/script>/gi) ?? []).length).toBe(2);
   });
@@ -74,6 +74,6 @@ describe('test 7: the report file inlines all data and loads nothing from outsid
   });
 
   it('names files by page and time', () => {
-    expect(reportFileName(bundle)).toBe('bugcapsule-shop-example-com-cart-2026-12-24-1015.html');
+    expect(reportFileName(bundle)).toBe('reportthebug-shop-example-com-cart-2026-12-24-1015.html');
   });
 });

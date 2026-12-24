@@ -1,10 +1,10 @@
 /**
- * bugcapsule-capture-core
+ * reportthebug-capture-core
  *
  * Shared browser capture used by bug reports and test recordings. It has no product specific
  * logic and follows semver: anything exported here is public API.
  */
-export * from 'bugcapsule-bundle-schema';
+export * from 'reportthebug-bundle-schema';
 export { CapturedEventSchema, PageMarkerSchema, type CapturedEvent, type CapturedEventKind, type EventSink, type PageMarker } from './events.js';
 export { RollingBuffer, type RollingBufferOptions } from './buffer.js';
 export { ChunkedBuffer, IdbChunkStore, MemoryChunkStore, collectEvents, type Chunk, type ChunkStore, type ChunkedBufferOptions } from './chunks.js';

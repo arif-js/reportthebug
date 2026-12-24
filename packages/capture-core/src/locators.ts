@@ -3,7 +3,7 @@
  * data-testid, ARIA role plus accessible name, label text, placeholder, visible text, then CSS.
  * Test generators pick the first unique one; bug reports show the most readable one.
  */
-import type { Locator } from 'bugcapsule-bundle-schema';
+import type { Locator } from 'reportthebug-bundle-schema';
 
 const TEST_ID_ATTRS = ['data-testid', 'data-test-id', 'data-test', 'data-cy', 'data-qa'];
 

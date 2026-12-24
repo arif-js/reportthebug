@@ -3,7 +3,7 @@
  * selects, checkboxes, form submits, Enter and Escape, scrolls and URL changes.
  * Works from an extension's isolated world as well as the page's own world.
  */
-import type { Step, StepTarget, StepType } from 'bugcapsule-bundle-schema';
+import type { Step, StepTarget, StepType } from 'reportthebug-bundle-schema';
 import type { EventSink } from './events.js';
 import { getLocators, shortText } from './locators.js';
 import { DEFAULT_MASKING, MASKED_VALUE, maskInputValue, maskUrl, type MaskingOptions } from './mask.js';

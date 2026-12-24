@@ -1,4 +1,4 @@
-# bugcapsule-capture-core
+# reportthebug-capture-core
 
 Browser capture shared by bug reports and test recordings: steps with stable locators, DOM changes (rrweb), network, console, layout shifts, masking, a rolling buffer that survives reloads, and bundle read and write. It holds no product specific logic.
 
@@ -7,14 +7,14 @@ Browser capture shared by bug reports and test recordings: steps with stable loc
 In the page's own world (needed for console and network), at document start:
 
 ```
-import { startCapture, createBridgeSender } from 'bugcapsule-capture-core';
+import { startCapture, createBridgeSender } from 'reportthebug-capture-core';
 startCapture(window, createBridgeSender(window), { steps: false, dom: false });
 ```
 
 In an extension content script (isolated world):
 
 ```
-import { startCapture, listenBridge, ChunkedBuffer } from 'bugcapsule-capture-core';
+import { startCapture, listenBridge, ChunkedBuffer } from 'reportthebug-capture-core';
 const buffer = new ChunkedBuffer({ sessionKey: 'tab-12', store, windowMs: 5 * 60_000 });
 listenBridge(window, (e) => buffer.push(e));
 startCapture(window, (e) => buffer.push(e), { console: false, network: false });
@@ -23,7 +23,7 @@ startCapture(window, (e) => buffer.push(e), { console: false, network: false });
 When the user asks for a bundle:
 
 ```
-import { collectEvents, assembleBundle, collectEnvironment, encodeBundleZip } from 'bugcapsule-capture-core';
+import { collectEvents, assembleBundle, collectEnvironment, encodeBundleZip } from 'reportthebug-capture-core';
 const events = await collectEvents(store, 'tab-12', Date.now() - 5 * 60_000);
 const bundle = assembleBundle({ kind: 'recording', events, environment: collectEnvironment(window), generator: { name: 'my-tool', version: '1.0.0' } });
 const zip = encodeBundleZip(bundle);
@@ -43,7 +43,7 @@ Everything exported from the package root is public and follows semver.
 | Masking | `maskUrl`, `maskHeaders`, `maskBodyText`, `maskJsonValue`, `maskSecretsInText`, `maskInputValue`, `isSensitiveName`, `DEFAULT_MASKING` |
 | Redaction scan | `scanBundle`, `applyRedaction`, `defaultRedactionRules`, `SCAN_RULES`, `maskBundle` |
 | Locators | `getLocators`, `bestLocator`, `describeLocator`, `cssPath`, `roleOf`, `accessibleName` |
-| Bundles | `assembleBundle`, `encodeBundleZip`, `decodeBundleZip`, `encodeBundleInline`, `decodeBundleInline`, plus everything from `bugcapsule-bundle-schema` |
+| Bundles | `assembleBundle`, `encodeBundleZip`, `decodeBundleZip`, `encodeBundleInline`, `decodeBundleInline`, plus everything from `reportthebug-bundle-schema` |
 | Timeline | `buildTimeline`, `describeStep`, `describeRequest`, `isFailedRequest`, `shortUrl` |
 | Device | `collectEnvironment`, `parseUserAgent` |
 
@@ -57,7 +57,7 @@ Everything exported from the package root is public and follows semver.
 
 ## Using it before the first npm release
 
-Build and pack both shared packages from the bugcapsule repo:
+Build and pack both shared packages from the reportthebug repo:
 
 ```
 pnpm install
@@ -68,12 +68,12 @@ This writes two `.tgz` files to `dist-packs/`. Copy them into the other project 
 
 ```
 "dependencies": {
-  "bugcapsule-capture-core": "file:vendor/bugcapsule-capture-core-0.1.0.tgz",
-  "bugcapsule-bundle-schema": "file:vendor/bugcapsule-bundle-schema-0.1.0.tgz"
+  "reportthebug-capture-core": "file:vendor/reportthebug-capture-core-0.1.0.tgz",
+  "reportthebug-bundle-schema": "file:vendor/reportthebug-bundle-schema-0.1.0.tgz"
 },
 "pnpm": {
   "overrides": {
-    "bugcapsule-bundle-schema": "file:vendor/bugcapsule-bundle-schema-0.1.0.tgz"
+    "reportthebug-bundle-schema": "file:vendor/reportthebug-bundle-schema-0.1.0.tgz"
   }
 }
 ```

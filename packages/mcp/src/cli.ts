@@ -1,17 +1,17 @@
 #!/usr/bin/env node
-/** bugcapsule-mcp: starts the MCP server over stdio. Nothing listens on a port. */
+/** reportthebug-mcp: starts the MCP server over stdio. Nothing listens on a port. */
 import { statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { createServer, VERSION } from './server.js';
 
-const HELP = `bugcapsule-mcp ${VERSION}
+const HELP = `reportthebug-mcp ${VERSION}
 
-A local MCP server over stdio that lets AI agents read bugcapsule bug reports.
+A local MCP server over stdio that lets AI agents read reportthebug bug reports.
 All tools are read only and never post anything.
 
 Usage:
-  bugcapsule-mcp [--dir <folder>]
+  reportthebug-mcp [--dir <folder>]
 
 Options:
   --dir <folder>   Folder to look for reports in and to resolve relative paths from.
@@ -41,9 +41,9 @@ function main(argv: string[]): void {
       dir = arg.slice('--dir='.length);
       continue;
     }
-    fail(`Unknown option ${arg}. Run bugcapsule-mcp --help.`);
+    fail(`Unknown option ${arg}. Run reportthebug-mcp --help.`);
   }
-  const cwd = resolve(dir ?? process.env.BUGCAPSULE_DIR ?? process.cwd());
+  const cwd = resolve(dir ?? process.env.REPORTTHEBUG_DIR ?? process.cwd());
   try {
     if (!statSync(cwd).isDirectory()) fail(`${cwd} is not a folder.`);
   } catch {
@@ -57,7 +57,7 @@ function main(argv: string[]): void {
   const server = createServer({ cwd });
   const transport = new StdioServerTransport();
   server.connect(transport).then(
-    () => process.stderr.write(`bugcapsule-mcp ${VERSION} ready (stdio), reading reports from ${cwd}\n`),
+    () => process.stderr.write(`reportthebug-mcp ${VERSION} ready (stdio), reading reports from ${cwd}\n`),
     (err: unknown) => fail(err instanceof Error ? err.message : String(err)),
   );
   const shutdown = () => {
@@ -68,7 +68,7 @@ function main(argv: string[]): void {
 }
 
 function fail(message: string): never {
-  process.stderr.write(`bugcapsule-mcp: ${message}\n`);
+  process.stderr.write(`reportthebug-mcp: ${message}\n`);
   process.exit(1);
 }
 

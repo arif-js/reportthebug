@@ -1,7 +1,7 @@
 import { StrictMode, useEffect, useState, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { GIST_WARNING, parseGitHubRepo, verifyGitHub, verifyLinear } from '@bugcapsule/integrations';
-import { AppShell, Button, Input, Notice, Section, SettingRow, Switch, followSystemTheme } from '@bugcapsule/ui-kit';
+import { GIST_WARNING, parseGitHubRepo, verifyGitHub, verifyLinear } from '@reportthebug/integrations';
+import { AppShell, Button, Input, Notice, Section, SettingRow, Switch, followSystemTheme } from '@reportthebug/ui-kit';
 import { DEFAULT_SETTINGS, loadSettings, saveSettings, type Settings } from '../lib/settings.js';
 
 type Check = { tone: 'good' | 'bad' | 'neutral'; text: string } | undefined;
@@ -63,11 +63,11 @@ function Options(): ReactNode {
     }
   };
 
-  if (!loaded) return <AppShell product="bugcapsule">Loading…</AppShell>;
+  if (!loaded) return <AppShell product="reportthebug">Loading…</AppShell>;
 
   return (
     <div className="mx-auto max-w-2xl">
-      <AppShell product="bugcapsule" title="Settings" subtitle="Everything here stays in this browser. Tokens are never synced." wide>
+      <AppShell product="reportthebug" title="Settings" subtitle="Everything here stays in this browser. Tokens are never synced." wide>
         <Section title="Privacy" testId="privacy">
           <SettingRow
             label="Offline mode"

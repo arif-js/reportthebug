@@ -3,8 +3,8 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { loadReport } from '@bugcapsule/report-tools';
-import type { Bundle } from 'bugcapsule-capture-core';
+import { loadReport } from '@reportthebug/report-tools';
+import type { Bundle } from 'reportthebug-capture-core';
 
 export const ROOT = fileURLToPath(new URL('..', import.meta.url));
 export const EXTENSION = join(ROOT, 'packages/extension-reporter/build-test');
@@ -35,7 +35,7 @@ export const test = base.extend<Fixtures>({
     // Register the capture scripts now (the same call the extension makes on install), so the
     // tests do not race the install event, and show why if it fails.
     const registered = await worker.evaluate(async () => {
-      const api = (globalThis as unknown as { __bugcapsuleTest?: { syncContentScripts: () => Promise<void> } }).__bugcapsuleTest;
+      const api = (globalThis as unknown as { __reportthebugTest?: { syncContentScripts: () => Promise<void> } }).__reportthebugTest;
       if (!api) return { ok: false, detail: 'test hook missing: is this the test build?' };
       try {
         await api.syncContentScripts();
@@ -94,7 +94,7 @@ export async function pressReport(context: BrowserContext, worker: Worker, page:
     const tabs = await chrome.tabs.query({});
     const tab = tabs.find((t) => t.url === u);
     if (!tab?.id) return { ok: false, error: `no tab for ${u}` };
-    const api = (globalThis as unknown as { __bugcapsuleTest: { report: (id: number) => Promise<{ ok: boolean; error?: string }> } }).__bugcapsuleTest;
+    const api = (globalThis as unknown as { __reportthebugTest: { report: (id: number) => Promise<{ ok: boolean; error?: string }> } }).__reportthebugTest;
     return api.report(tab.id);
   }, url);
   if (!result.ok) throw new Error(`Report failed: ${'error' in result ? result.error : ''}`);

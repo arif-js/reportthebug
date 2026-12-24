@@ -1,5 +1,5 @@
 /**
- * @bugcapsule/ui-kit
+ * @reportthebug/ui-kit
  *
  * Shared popup and panel parts for capture extensions, built on Raditail so every screen looks
  * the same. Apps must add Raditail's Tailwind preset and scan this package and Raditail's build.

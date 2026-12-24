@@ -1,5 +1,5 @@
 /** Drafts and videos waiting for the user to choose where a report goes. Extension origin only. */
-import type { Bundle } from 'bugcapsule-capture-core';
+import type { Bundle } from 'reportthebug-capture-core';
 
 export interface Draft {
   id: string;
@@ -18,7 +18,7 @@ export interface VideoRecord {
   endedAt: number;
 }
 
-const DB = 'bugcapsule-drafts';
+const DB = 'reportthebug-drafts';
 let dbPromise: Promise<IDBDatabase> | undefined;
 
 function db(): Promise<IDBDatabase> {

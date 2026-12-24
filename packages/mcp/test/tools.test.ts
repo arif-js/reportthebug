@@ -12,7 +12,7 @@ describe('test 17: every MCP tool answers on HTML, zip and JSON reports', () => 
 
   beforeAll(async () => {
     dir = tempDir();
-    files = writeAllForms(join(dir, 'bugcapsule-reports'), couponReport({ screenshots: true }), 'coupon');
+    files = writeAllForms(join(dir, 'reportthebug-reports'), couponReport({ screenshots: true }), 'coupon');
     writeFile(join(dir, 'older.json'), JSON.stringify(couponReport({ createdAt: '2026-12-01T00:00:00.000Z', title: 'Older report' })));
     writeFile(join(dir, 'package.json'), JSON.stringify({ name: 'not-a-report' }));
     writeFile(join(dir, 'index.html'), '<!doctype html><html><body>Just a page</body></html>');
@@ -38,7 +38,7 @@ describe('test 17: every MCP tool answers on HTML, zip and JSON reports', () => 
     expect(draft.description).toMatch(/does not post/i);
   });
 
-  it('list_reports finds reports in the folder and bugcapsule-reports, newest first', async () => {
+  it('list_reports finds reports in the folder and reportthebug-reports, newest first', async () => {
     const { json, result } = await session.call('list_reports');
     expect(result.isError).toBeFalsy();
     const reports = json.reports as Array<Record<string, unknown>>;
@@ -58,7 +58,7 @@ describe('test 17: every MCP tool answers on HTML, zip and JSON reports', () => 
   });
 
   it('list_reports respects folder and limit', async () => {
-    const { json } = await session.call('list_reports', { folder: 'bugcapsule-reports', limit: 2 });
+    const { json } = await session.call('list_reports', { folder: 'reportthebug-reports', limit: 2 });
     expect(json.reports).toHaveLength(2);
     expect(json.truncated).toBe(true);
   });

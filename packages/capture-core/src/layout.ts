@@ -2,7 +2,7 @@
  * Layout signals: layout shifts while the page was used (Layout Instability API) and a check,
  * taken when a report is made, for elements that stick out of the viewport.
  */
-import type { LayoutIssue, LayoutShift, Rect } from 'bugcapsule-bundle-schema';
+import type { LayoutIssue, LayoutShift, Rect } from 'reportthebug-bundle-schema';
 import type { EventSink } from './events.js';
 import { cssPath } from './locators.js';
 import { makeId, now } from './util.js';
