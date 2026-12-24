@@ -45,7 +45,7 @@ jobs:
           npm install -g npm@^11.5.1
           version="${GITHUB_REF_NAME#v}"
           for pkg in reportthebug-bundle-schema reportthebug-capture-core reportthebug-mcp; do
-            file="dist-packs/$(echo "$pkg" | sed 's/^@//; s/\//-/')-${version}.tgz"
+            file="./dist-packs/$(echo "$pkg" | sed 's/^@//; s/\//-/')-${version}.tgz"
             if npm view "${pkg}@${version}" version > /dev/null 2>&1; then
               echo "${pkg}@${version} is already on npm; skipping."
             else
