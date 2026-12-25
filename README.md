@@ -21,7 +21,7 @@ A Chrome extension saves the replay, console errors, network calls and steps in 
 
 ---
 
-![A coupon bug on the sample cart, then the reportthebug report opened offline: likely cause, steps, console, network and replay](docs/media/demo.gif)
+![A coupon bug on the sample cart, then the review page creates a GitHub issue, then the report opened offline: likely cause, steps, console, network and replay](docs/media/demo.gif)
 
 Status: version 0.1.2. The extension is not in the Chrome Web Store yet, so you load it by hand (steps below).
 
