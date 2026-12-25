@@ -1,6 +1,6 @@
 {
   "name": "@reportthebug/extension-reporter",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "The reportthebug Chrome extension: keeps the last few minutes of a tab and turns a bug into one report in one click.",
   "type": "module",
   "license": "MIT",

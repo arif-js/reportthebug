@@ -1,6 +1,6 @@
 {
   "name": "@reportthebug/report-viewer",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Builds the single file HTML report: replay player, console, network table and steps on one timeline. Opens offline, runs no captured code.",
   "type": "module",
   "license": "MIT",
