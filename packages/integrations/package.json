@@ -1,6 +1,6 @@
 {
   "name": "@reportthebug/integrations",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "GitHub and Linear clients for reportthebug. They run in the extension with the user's own token, and offline mode stops every request.",
   "type": "module",
   "license": "MIT",

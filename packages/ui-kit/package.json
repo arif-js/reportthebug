@@ -1,6 +1,6 @@
 {
   "name": "@reportthebug/ui-kit",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Shared popup and side panel parts for capture extensions, built on Raditail.",
   "type": "module",
   "license": "MIT",
