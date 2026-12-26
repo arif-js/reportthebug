@@ -9,6 +9,7 @@
 A Chrome extension saves the replay, console errors, network calls and steps in a single local HTML file. An MCP server lets Claude, Cursor or any MCP client read the report and find the cause.
 
 [![npm](https://img.shields.io/npm/v/reportthebug-mcp)](https://www.npmjs.com/package/reportthebug-mcp)
+[![Chrome Web Store](https://img.shields.io/chrome-web-store/v/gbehmjaldkponikohijgmneichoecoff?label=Chrome%20Web%20Store)](https://chromewebstore.google.com/detail/reportthebug/gbehmjaldkponikohijgmneichoecoff)
 [![CI](https://github.com/arif-js/reportthebug/actions/workflows/ci.yml/badge.svg)](https://github.com/arif-js/reportthebug/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![MCP](https://img.shields.io/badge/MCP-server-8A2BE2)](https://modelcontextprotocol.io)
@@ -23,7 +24,7 @@ A Chrome extension saves the replay, console errors, network calls and steps in 
 
 ![A coupon bug on the sample cart, then the review page creates a GitHub issue, then the report opened offline: likely cause, steps, console, network and replay](docs/media/demo.gif)
 
-Status: version 0.1.3. The extension is not in the Chrome Web Store yet, so you load it by hand (steps below).
+Status: version 0.1.3. Available on the [Chrome Web Store](https://chromewebstore.google.com/detail/reportthebug/gbehmjaldkponikohijgmneichoecoff) and npm.
 
 ## What it does
 
@@ -36,16 +37,18 @@ Status: version 0.1.3. The extension is not in the Chrome Web Store yet, so you 
 
 ## Use it
 
-1. Download `reportthebug-extension-<version>.zip` from the [latest release](https://github.com/arif-js/reportthebug/releases/latest) and unzip it. In Chrome, open `chrome://extensions`, turn on Developer mode, press **Load unpacked** and pick the unzipped folder.
+1. Install [reportthebug from the Chrome Web Store](https://chromewebstore.google.com/detail/reportthebug/gbehmjaldkponikohijgmneichoecoff).
 2. Open the page with the bug, click the reportthebug icon and turn on site access, so the last few minutes are kept.
 3. When something breaks, press **Report bug** (or Alt+Shift+B). Check the review page, draw on the screenshot, then save the file or send an issue.
 
-To build the extension yourself, run this and load `packages/extension-reporter/build` instead:
+To load the extension by hand instead, download `reportthebug-extension-<version>.zip` from the [latest release](https://github.com/arif-js/reportthebug/releases/latest) and unzip it, or build `packages/extension-reporter/build` from source:
 
 ```
 pnpm install
 pnpm --filter @reportthebug/extension-reporter build
 ```
+
+Then open `chrome://extensions`, turn on Developer mode, press **Load unpacked** and pick that folder.
 
 Try it on the sample apps, each seeded with a known bug:
 

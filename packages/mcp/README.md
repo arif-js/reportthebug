@@ -6,7 +6,7 @@
 
 **A local MCP server that lets AI agents read bug reports and find the cause.**
 
-Point Claude, Cursor or any MCP client at a report made by the reportthebug Chrome extension and ask what broke. Runs on your machine, and every tool is read only.
+Point Claude, Cursor or any MCP client at a report made by the [reportthebug Chrome extension](https://chromewebstore.google.com/detail/reportthebug/gbehmjaldkponikohijgmneichoecoff) and ask what broke. Runs on your machine, and every tool is read only.
 
 [![npm](https://img.shields.io/npm/v/reportthebug-mcp)](https://www.npmjs.com/package/reportthebug-mcp)
 [![CI](https://github.com/arif-js/reportthebug/actions/workflows/ci.yml/badge.svg)](https://github.com/arif-js/reportthebug/actions/workflows/ci.yml)
