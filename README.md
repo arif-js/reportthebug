@@ -15,6 +15,7 @@ A Chrome extension saves the replay, console errors, network calls and steps in 
 [![MCP](https://img.shields.io/badge/MCP-server-8A2BE2)](https://modelcontextprotocol.io)
 [![Glama](https://glama.ai/mcp/servers/arif-js/reportthebug/badges/score.svg)](https://glama.ai/mcp/servers/arif-js/reportthebug)
 [![Node](https://img.shields.io/node/v/reportthebug-mcp)](https://nodejs.org)
+[![GitHub stars](https://img.shields.io/github/stars/arif-js/reportthebug?style=social)](https://github.com/arif-js/reportthebug)
 
 [What it does](#what-it-does) · [Use it](#use-it) · [For AI agents](#for-ai-agents) · [Packages](#packages) · [Develop](#develop) · [Docs](#docs)
 
@@ -100,6 +101,12 @@ A tagged release publishes `reportthebug-bundle-schema`, `reportthebug-capture-c
 - [Technical analysis](docs/technical-analysis.md): architecture, components, MCP tools
 - [Edge cases](docs/edge-cases.md)
 - [Goals and test cases](docs/goals-and-tests.md): the definition of done for version 1
+
+## Support
+
+If reportthebug helped you, please consider giving it a star on GitHub or leaving a review on the [Chrome Web Store](https://chromewebstore.google.com/detail/gbehmjaldkponikohijgmneichoecoff/reviews).
+
+Found a bug or have a suggestion? Open an [issue](https://github.com/arif-js/reportthebug/issues).
 
 ## License
 
