@@ -19,8 +19,9 @@ import {
   type NetworkEntry,
   type TimelineItem,
 } from 'reportthebug-capture-core';
-import { EMBED_ID, findSuspects, summarize, toMarkdown, type Suspect } from '@reportthebug/report-tools';
+import { EMBED_ID, findSuspects, summarize, toAiPrompt, toMarkdown, type Suspect } from '@reportthebug/report-tools';
 import { clear, formatBytes, formatClock, h } from './dom.js';
+import { matchesSearch, toCurl, toFetch, toHar } from './export.js';
 
 type Tab = 'overview' | 'steps' | 'console' | 'network' | 'screenshots' | 'device';
 
@@ -32,8 +33,16 @@ interface ViewerState {
   playing: boolean;
   tab: Tab;
   consoleLevel: 'all' | 'error' | 'warn';
+  consoleQuery: string;
   networkFilter: 'all' | 'failed';
+  networkQuery: string;
+  timelineQuery: string;
+  showAllTimeline: boolean;
+  timelineRows: Array<{ t: number; el: HTMLElement }>;
+  activeTimelineEl?: HTMLElement;
 }
+
+const TIMELINE_LIMIT = 300;
 
 function fail(message: string): void {
   const app = document.getElementById('app')!;
@@ -60,6 +69,13 @@ function rel(state: ViewerState, t: number): number {
   return (t - state.bundle.meta.startedAt) / 1000;
 }
 
+function firstProblemTime(bundle: Bundle): number | undefined {
+  const errors = bundle.console.filter((c) => c.level === 'error').map((c) => c.t);
+  if (errors.length) return Math.min(...errors);
+  const failed = bundle.network.filter(isFailedRequest).map((n) => n.t);
+  return failed.length ? Math.min(...failed) : undefined;
+}
+
 function chip(label: string, value: string, tone = ''): HTMLElement {
   return h('span', { class: `chip ${tone}` }, h('span', { class: 'chip-label' }, label), value);
 }
@@ -73,6 +89,21 @@ function seek(state: ViewerState, t: number): void {
 }
 
 let updatePlayer: (state: ViewerState) => void = () => undefined;
+
+function highlightTimeline(state: ViewerState, absTime: number): void {
+  let match: HTMLElement | undefined;
+  for (const row of state.timelineRows) {
+    if (row.t <= absTime) match = row.el;
+    else break;
+  }
+  if (match === state.activeTimelineEl) return;
+  if (state.activeTimelineEl) state.activeTimelineEl.classList.remove('active');
+  if (match) {
+    match.classList.add('active');
+    if (state.playing) match.scrollIntoView({ block: 'nearest' });
+  }
+  state.activeTimelineEl = match;
+}
 
 function renderReplay(state: ViewerState, container: HTMLElement): void {
   const { bundle } = state;
@@ -128,6 +159,11 @@ function renderReplay(state: ViewerState, container: HTMLElement): void {
   setTimeout(fit, 0);
 
   const playBtn = h('button', { class: 'btn', 'data-testid': 'play' }, 'Play');
+  const firstErrT = firstProblemTime(bundle);
+  const jumpErrBtn =
+    firstErrT !== undefined
+      ? h('button', { class: 'btn ghost small-btn', 'data-testid': 'jump-first-error', onclick: () => seek(state, firstErrT) }, 'Jump to first error')
+      : null;
   const time = h('span', { class: 'time', 'data-testid': 'replay-time' }, '0:00.0');
   const total = (state.replayEnd - state.replayStart) / 1000;
   const scrub = h('input', { type: 'range', min: 0, max: Math.max(1, Math.round(total * 10)), value: 0, class: 'scrub', 'aria-label': 'Replay position' }) as HTMLInputElement;
@@ -154,6 +190,7 @@ function renderReplay(state: ViewerState, container: HTMLElement): void {
     time.textContent = `${formatClock(now / 1000)} / ${formatClock(total)}`;
     scrub.value = String(Math.round(now / 100));
     playBtn.textContent = s.playing ? 'Pause' : 'Play';
+    highlightTimeline(s, s.replayStart + now);
   };
 
   playBtn.addEventListener('click', () => {
@@ -181,7 +218,7 @@ function renderReplay(state: ViewerState, container: HTMLElement): void {
   replayer.pause(0);
   updatePlayer(state);
 
-  container.append(h('div', { class: 'controls' }, playBtn, time, h('div', { class: 'scrub-wrap' }, scrub, markers), speed));
+  container.append(h('div', { class: 'controls' }, playBtn, jumpErrBtn, time, h('div', { class: 'scrub-wrap' }, scrub, markers), speed));
 }
 
 function timeButton(state: ViewerState, t: number): HTMLElement {
@@ -229,16 +266,17 @@ function renderSteps(state: ViewerState, panel: HTMLElement): void {
 }
 
 function renderConsole(state: ViewerState, panel: HTMLElement): void {
-  const filters = h('div', { class: 'filters' });
+  const buttons: Array<{ level: ViewerState['consoleLevel']; el: HTMLElement }> = [];
+  const filterGroup = h('div', { class: 'filters' });
   const list = h('div', { class: 'log', 'data-testid': 'console' });
+
   const draw = () => {
-    clear(filters);
-    for (const level of ['all', 'error', 'warn'] as const) {
-      filters.append(h('button', { class: `filter ${state.consoleLevel === level ? 'on' : ''}`, onclick: () => { state.consoleLevel = level; draw(); } }, level === 'all' ? 'All' : level === 'error' ? 'Errors' : 'Warnings'));
-    }
+    for (const b of buttons) b.el.classList.toggle('on', b.level === state.consoleLevel);
     clear(list);
-    const rows = state.bundle.console.filter((c) => state.consoleLevel === 'all' || c.level === state.consoleLevel);
-    if (!rows.length) list.append(h('p', { class: 'muted' }, 'Nothing here.'));
+    const rows = state.bundle.console.filter(
+      (c) => (state.consoleLevel === 'all' || c.level === state.consoleLevel) && matchesSearch([c.message, c.stack, c.file], state.consoleQuery),
+    );
+    if (!rows.length) list.append(h('p', { class: 'muted' }, 'Nothing matches.'));
     for (const c of rows) {
       const body = h('div', { class: 'log-body' }, h('pre', { class: 'log-message' }, c.message));
       if (c.stack && c.stack !== c.message) {
@@ -256,8 +294,34 @@ function renderConsole(state: ViewerState, panel: HTMLElement): void {
       );
     }
   };
+
+  for (const [level, label] of [['all', 'All'], ['error', 'Errors'], ['warn', 'Warnings']] as const) {
+    const btn = h('button', {
+      class: 'filter',
+      onclick: () => {
+        state.consoleLevel = level;
+        draw();
+      },
+    }, label);
+    buttons.push({ level, el: btn });
+    filterGroup.append(btn);
+  }
+
+  const search = h('input', {
+    type: 'search',
+    class: 'search',
+    placeholder: 'Filter console…',
+    'aria-label': 'Filter console',
+    'data-testid': 'console-search',
+    value: state.consoleQuery,
+  }) as HTMLInputElement;
+  search.addEventListener('input', () => {
+    state.consoleQuery = search.value;
+    draw();
+  });
+
   draw();
-  panel.append(filters, list);
+  panel.append(h('div', { class: 'toolbar' }, filterGroup, search), list);
 }
 
 function kv(record: Record<string, string>): HTMLElement {
@@ -288,19 +352,41 @@ function bodyView(label: string, body: NetworkEntry['requestBody']): HTMLElement
   return h('div', {}, h('h4', {}, label), content);
 }
 
+function copyText(button: HTMLElement, idleLabel: string, text: string, fallbackName: string, mime: string): void {
+  const markCopied = () => {
+    button.textContent = 'Copied';
+    setTimeout(() => {
+      button.textContent = idleLabel;
+    }, 1500);
+  };
+  if (!navigator.clipboard) {
+    download(fallbackName, text, mime);
+    return;
+  }
+  navigator.clipboard.writeText(text).then(markCopied, () => download(fallbackName, text, mime));
+}
+
 function renderNetwork(state: ViewerState, panel: HTMLElement): void {
-  const filters = h('div', { class: 'filters' });
+  const buttons: Array<{ filter: ViewerState['networkFilter']; el: HTMLElement }> = [];
+  const filterGroup = h('div', { class: 'filters' });
   const table = h('div', { class: 'net', 'data-testid': 'network' });
+
   const draw = () => {
-    clear(filters);
-    for (const f of ['all', 'failed'] as const) {
-      filters.append(h('button', { class: `filter ${state.networkFilter === f ? 'on' : ''}`, onclick: () => { state.networkFilter = f; draw(); } }, f === 'all' ? 'All' : 'Failed'));
-    }
+    for (const b of buttons) b.el.classList.toggle('on', b.filter === state.networkFilter);
     clear(table);
-    const rows = state.bundle.network.filter((n) => state.networkFilter === 'all' || isFailedRequest(n));
-    if (!rows.length) table.append(h('p', { class: 'muted' }, 'No requests here.'));
+    const rows = state.bundle.network.filter(
+      (n) =>
+        (state.networkFilter === 'all' || isFailedRequest(n)) &&
+        matchesSearch([n.method, n.url, n.status, n.error, n.requestBody?.text, n.responseBody?.text], state.networkQuery),
+    );
+    if (!rows.length) table.append(h('p', { class: 'muted' }, 'No requests match.'));
     for (const n of rows) {
       const failed = isFailedRequest(n);
+      const curlBtn = h('button', { class: 'btn ghost small-btn', 'data-testid': 'copy-curl' }, 'Copy as cURL');
+      curlBtn.addEventListener('click', () => copyText(curlBtn, 'Copy as cURL', toCurl(n), `${n.id}.sh`, 'text/x-shellscript'));
+      const fetchBtn = h('button', { class: 'btn ghost small-btn', 'data-testid': 'copy-fetch' }, 'Copy as fetch');
+      fetchBtn.addEventListener('click', () => copyText(fetchBtn, 'Copy as fetch', toFetch(n), `${n.id}.js`, 'text/javascript'));
+
       const details = h('details', { class: `net-row ${failed ? 'bad' : ''}` },
         h('summary', {},
           timeButton(state, n.t),
@@ -310,6 +396,7 @@ function renderNetwork(state: ViewerState, panel: HTMLElement): void {
           h('span', { class: 'muted small' }, n.durationMs !== undefined ? `${Math.round(n.durationMs)} ms` : ''),
         ),
         h('div', { class: 'net-details' },
+          h('div', { class: 'net-actions' }, curlBtn, fetchBtn),
           h('p', { class: 'small' }, h('strong', {}, 'URL '), n.url),
           n.error ? h('p', { class: 'small bad-text' }, h('strong', {}, 'Error '), n.error) : null,
           h('h4', {}, 'Request headers'), kv(n.requestHeaders),
@@ -321,8 +408,34 @@ function renderNetwork(state: ViewerState, panel: HTMLElement): void {
       table.append(details);
     }
   };
+
+  for (const [filter, label] of [['all', 'All'], ['failed', 'Failed']] as const) {
+    const btn = h('button', {
+      class: 'filter',
+      onclick: () => {
+        state.networkFilter = filter;
+        draw();
+      },
+    }, label);
+    buttons.push({ filter, el: btn });
+    filterGroup.append(btn);
+  }
+
+  const search = h('input', {
+    type: 'search',
+    class: 'search',
+    placeholder: 'Filter URL, method or status…',
+    'aria-label': 'Filter network',
+    'data-testid': 'network-search',
+    value: state.networkQuery,
+  }) as HTMLInputElement;
+  search.addEventListener('input', () => {
+    state.networkQuery = search.value;
+    draw();
+  });
+
   draw();
-  panel.append(filters, table);
+  panel.append(h('div', { class: 'toolbar' }, filterGroup, search), table);
 }
 
 function renderScreenshots(state: ViewerState, panel: HTMLElement): void {
@@ -368,26 +481,34 @@ function download(name: string, bytes: Uint8Array | string, type: string): void 
 }
 
 function render(bundle: Bundle): void {
-  const state: ViewerState = { bundle, replayStart: bundle.meta.startedAt, replayEnd: bundle.meta.endedAt, playing: false, tab: 'overview', consoleLevel: 'all', networkFilter: 'all' };
+  const state: ViewerState = {
+    bundle,
+    replayStart: bundle.meta.startedAt,
+    replayEnd: bundle.meta.endedAt,
+    playing: false,
+    tab: 'overview',
+    consoleLevel: 'all',
+    consoleQuery: '',
+    networkFilter: 'all',
+    networkQuery: '',
+    timelineQuery: '',
+    showAllTimeline: false,
+    timelineRows: [],
+  };
   const s = summarize(bundle);
   const app = document.getElementById('app')!;
   clear(app);
   document.title = `Bug report: ${firstLine(s.title, 80)}`;
 
+  const promptBtn = h('button', { class: 'btn', 'data-testid': 'copy-ai-prompt' }, 'Copy AI prompt');
+  promptBtn.addEventListener('click', () => copyText(promptBtn, 'Copy AI prompt', toAiPrompt(bundle), 'bug-report-prompt.md', 'text/markdown'));
+
   const copyBtn = h('button', { class: 'btn ghost' }, 'Copy Markdown');
-  copyBtn.addEventListener('click', () => {
-    const md = toMarkdown(bundle);
-    if (!navigator.clipboard) {
-      download('bug-report.md', md, 'text/markdown');
-      return;
-    }
-    navigator.clipboard.writeText(md).then(
-      () => {
-        copyBtn.textContent = 'Copied';
-      },
-      () => download('bug-report.md', md, 'text/markdown'),
-    );
-  });
+  copyBtn.addEventListener('click', () => copyText(copyBtn, 'Copy Markdown', toMarkdown(bundle), 'bug-report.md', 'text/markdown'));
+
+  const harBtn = h('button', { class: 'btn ghost', 'data-testid': 'export-har', title: 'Export network requests as a HAR 1.2 file' }, 'Export HAR');
+  harBtn.addEventListener('click', () => download(`${bundle.meta.id}.har`, toHar(bundle), 'application/json'));
+
   const zipBtn = h('button', { class: 'btn ghost', title: 'The same data as a bundle that other tools can read' }, 'Save bundle (.zip)');
   zipBtn.addEventListener('click', () => download(`${bundle.meta.id}.reportthebug.zip`, encodeBundleZip(bundle), 'application/zip'));
 
@@ -404,21 +525,66 @@ function render(bundle: Bundle): void {
           chip('Made', new Date(bundle.meta.createdAt).toLocaleString()),
         ),
       ),
-      h('div', { class: 'actions' }, copyBtn, zipBtn),
+      h('div', { class: 'actions' }, promptBtn, copyBtn, harBtn, zipBtn),
     ),
   );
 
   const left = h('section', { class: 'left' });
   const right = h('section', { class: 'right' });
   app.append(h('main', { class: 'grid' }, left, right));
-  renderReplay(state, left);
 
-  const timeline = h('div', { class: 'timeline', 'data-testid': 'timeline' }, h('h3', {}, 'Timeline'));
-  const items = buildTimeline(bundle).filter((i: TimelineItem) => i.kind !== 'replay');
-  for (const item of items.slice(-300)) {
-    timeline.append(h('div', { class: `tl ${item.level} ${item.kind}` }, timeButton(state, item.t), h('span', { class: 'tl-kind' }, item.kind), h('span', { class: 'tl-label' }, item.label)));
-  }
-  left.append(timeline);
+  const timelineItems = buildTimeline(bundle).filter((i: TimelineItem) => i.kind !== 'replay');
+  const timelineSearch = h('input', {
+    type: 'search',
+    class: 'search',
+    placeholder: 'Filter timeline…',
+    'aria-label': 'Filter timeline',
+    'data-testid': 'timeline-search',
+    value: state.timelineQuery,
+  }) as HTMLInputElement;
+  const timelineList = h('div', { class: 'timeline-list' });
+  const timelineBox = h('div', { class: 'timeline', 'data-testid': 'timeline' }, h('div', { class: 'tl-head' }, h('h3', {}, 'Timeline'), timelineSearch), timelineList);
+
+  const drawTimeline = () => {
+    clear(timelineList);
+    state.timelineRows = [];
+    state.activeTimelineEl = undefined;
+    const filtered = timelineItems.filter((item) => matchesSearch([item.kind, item.label, item.level], state.timelineQuery));
+    const truncated = !state.showAllTimeline && filtered.length > TIMELINE_LIMIT;
+    const shown = truncated ? filtered.slice(-TIMELINE_LIMIT) : filtered;
+    if (truncated) {
+      const showAllBtn = h('button', {
+        class: 'btn ghost small-btn',
+        'data-testid': 'timeline-show-all',
+        onclick: () => {
+          state.showAllTimeline = true;
+          drawTimeline();
+        },
+      }, 'Show all');
+      timelineList.append(
+        h('div', { class: 'tl-notice', 'data-testid': 'timeline-truncated' }, h('span', {}, `Showing latest ${TIMELINE_LIMIT} of ${filtered.length} events`), showAllBtn),
+      );
+    }
+    if (!shown.length) {
+      timelineList.append(h('p', { class: 'muted small' }, 'No events match.'));
+      return;
+    }
+    for (const item of shown) {
+      const row = h('div', { class: `tl ${item.level} ${item.kind}` }, timeButton(state, item.t), h('span', { class: 'tl-kind' }, item.kind), h('span', { class: 'tl-label' }, item.label));
+      state.timelineRows.push({ t: item.t, el: row });
+      timelineList.append(row);
+    }
+    if (state.replayer) highlightTimeline(state, state.replayStart + state.replayer.getCurrentTime());
+  };
+
+  timelineSearch.addEventListener('input', () => {
+    state.timelineQuery = timelineSearch.value;
+    drawTimeline();
+  });
+
+  drawTimeline();
+  renderReplay(state, left);
+  left.append(timelineBox);
 
   const tabs: Array<[Tab, string]> = [
     ['overview', 'Overview'],

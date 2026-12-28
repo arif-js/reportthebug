@@ -57,4 +57,27 @@ describe('test 17 over real stdio: the built CLI', () => {
     expect(list.json.reports).toHaveLength(3);
     await other.close();
   });
+
+  it('supports repeated --dir flags and --include-downloads with --downloads-dir', async () => {
+    const secondDir = tempDir();
+    const downloadsDir = tempDir();
+    writeAllForms(secondDir, couponReport({ title: 'Second dir report' }), 'second');
+    writeAllForms(downloadsDir, couponReport({ title: 'Downloaded report' }), 'reportthebug-cart');
+
+    const multi = new Client({ name: 'stdio-test-3', version: '1.0.0' });
+    await multi.connect(
+      new StdioClientTransport({
+        command: process.execPath,
+        args: [cli, '--dir', dir, '--dir', secondDir, '--include-downloads', '--downloads-dir', downloadsDir],
+        cwd: pkgDir,
+        stderr: 'pipe',
+      }),
+    );
+    const list = await callTool(multi, 'list_reports');
+    const paths = (list.json.reports as Array<{ path: string }>).map((r) => r.path);
+    expect(paths.some((p) => p.includes('coupon.html'))).toBe(true);
+    expect(paths.some((p) => p.includes('second.html'))).toBe(true);
+    expect(paths.some((p) => p.includes('reportthebug-cart.html'))).toBe(true);
+    await multi.close();
+  });
 });

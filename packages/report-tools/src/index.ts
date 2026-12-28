@@ -14,4 +14,5 @@ export {
   type Suspect,
   type TimelineRow,
 } from './analyze.js';
-export { draftIssue, mdEscape, toMarkdown, type IssueDraft, type MarkdownOptions } from './markdown.js';
+export { draftIssue, mdEscape, toAiPrompt, toMarkdown, type AiPromptOptions, type IssueDraft, type MarkdownOptions } from './markdown.js';
+export { toCurl, toFetchSnippet, toHar, type HarEntry, type HarLog, type HarNameValue } from './export.js';

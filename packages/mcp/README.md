@@ -37,26 +37,86 @@ Run this in your project folder:
 claude mcp add reportthebug -- npx -y reportthebug-mcp
 ```
 
+To also search your Downloads folder for `reportthebug-*` files automatically:
+
+```
+claude mcp add reportthebug -- npx -y reportthebug-mcp --include-downloads
+```
+
 The server looks for reports in the folder Claude Code runs in, and in a `reportthebug-reports` folder inside it.
 
-### Claude Desktop
+### Cursor
 
-Claude Desktop does not start servers in your project folder, so pass the folder with `--dir`. Add this to `claude_desktop_config.json` and restart Claude Desktop:
+[Add to Cursor](https://cursor.com/install-mcp?name=reportthebug&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyIteSIsInJlcG9ydHRoZWJ1Zy1tY3AiLCItLWluY2x1ZGUtZG93bmxvYWRzIl19) or add this to `.cursor/mcp.json` (or `~/.cursor/mcp.json` for all projects):
 
 ```json
 {
   "mcpServers": {
     "reportthebug": {
       "command": "npx",
-      "args": ["-y", "reportthebug-mcp", "--dir", "/path/to/your/project"]
+      "args": ["-y", "reportthebug-mcp", "--include-downloads"]
     }
   }
 }
 ```
 
+### VS Code
+
+Add this to `.vscode/mcp.json`:
+
+```json
+{
+  "servers": {
+    "reportthebug": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "reportthebug-mcp", "--include-downloads"]
+    }
+  }
+}
+```
+
+### Claude Desktop
+
+Claude Desktop does not start servers in your project folder, so pass the folder with `--dir` (or add `--include-downloads`). Add this to `claude_desktop_config.json` and restart Claude Desktop:
+
+```json
+{
+  "mcpServers": {
+    "reportthebug": {
+      "command": "npx",
+      "args": ["-y", "reportthebug-mcp", "--dir", "/path/to/your/project", "--include-downloads"]
+    }
+  }
+}
+```
+
+### Windsurf
+
+Add this to `~/.codeium/windsurf/mcp_config.json`:
+
+```json
+{
+  "mcpServers": {
+    "reportthebug": {
+      "command": "npx",
+      "args": ["-y", "reportthebug-mcp", "--include-downloads"]
+    }
+  }
+}
+```
+
+### Codex
+
+Run:
+
+```
+codex mcp add reportthebug -- npx -y reportthebug-mcp --include-downloads
+```
+
 ### Other MCP clients
 
-Any client that can start a stdio server works. The command is `npx -y reportthebug-mcp`, with `--dir <folder>` when the client does not start it in your project folder.
+Any client that can start a stdio server works. The command is `npx -y reportthebug-mcp`, with `--dir <folder>` (repeatable) and optionally `--include-downloads`.
 
 ### From source
 
@@ -73,11 +133,16 @@ claude mcp add reportthebug -- node /path/to/reportthebug/packages/mcp/dist/cli.
 ```
 reportthebug-mcp
 reportthebug-mcp --dir /path/to/your/project
+reportthebug-mcp --dir /path/to/project --dir /path/to/more-reports
+reportthebug-mcp --include-downloads
+reportthebug-mcp --include-downloads --downloads-dir /path/to/downloads
 reportthebug-mcp --version
 reportthebug-mcp --help
 ```
 
-`--dir` sets the working folder: where reports are looked for and where relative paths start. You can also set it with the `REPORTTHEBUG_DIR` environment variable. The default is the folder the server was started in.
+`--dir` sets the working folder: where reports are looked for and where relative paths start. You can repeat `--dir` to search more than one folder, or set `REPORTTHEBUG_DIR` (multiple folders separated by `:` on Mac/Linux or `;` on Windows). The default is the folder the server was started in.
+
+`--include-downloads` (or `REPORTTHEBUG_INCLUDE_DOWNLOADS=1`) also checks your Downloads folder for files named `reportthebug-*` or `*.reportthebug.zip`, so reports saved straight from Chrome are found without moving them. Unrelated files in Downloads are ignored. `--downloads-dir` overrides the Downloads folder path.
 
 ## Tools
 
@@ -85,7 +150,7 @@ Every tool except `list_reports` takes `report`: a file path (relative paths sta
 
 | Tool | Inputs | What it returns |
 | --- | --- | --- |
-| `list_reports` | `folder?`, `limit?` (default 50, max 200) | Reports in the folder, newest first: path, id, title, page URL, created date, error count, failed request count. It searches 2 levels deep and skips `node_modules` and `.git`. Files that cannot be read are listed with an `error` note. |
+| `list_reports` | `folder?`, `limit?` (default 50, max 200), `includeDownloads?` (default false) | Reports in the folder, newest first: path, id, title, page URL, created date, error count, failed request count. It searches 2 levels deep and skips `node_modules` and `.git`. Set `includeDownloads: true` to also check Downloads for `reportthebug-*` files. Files that cannot be read are listed with an `error` note. |
 | `get_report_summary` | `report` | The whole picture in one call: page, browser, OS, viewport, steps, error and request counts, likely area (frontend, backend or layout), screenshots and what was not captured. |
 | `get_errors` | `report`, `repoRoot?` (default the working folder), `limit?` (max 50) | Console and uncaught errors with stack frames. Minified frames are mapped to the original file, line and code snippet with source maps found under `repoRoot`. Each error has the step right before it. |
 | `get_failed_requests` | `report`, `includeSlow?` (default true), `slowMs?` (default 2000), `limit?` (max 50) | Failed and slow requests with method, URL, status, timing, the step before each and masked bodies. |

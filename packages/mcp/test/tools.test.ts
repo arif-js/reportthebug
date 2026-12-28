@@ -180,4 +180,44 @@ describe('test 17: every MCP tool answers on HTML, zip and JSON reports', () => 
     expect(result.isError).toBe(true);
     expect(String(json.error)).toMatch(/No report found/);
   });
+
+  it('discovers reportthebug-* files in Downloads safely and supports extraDirs', async () => {
+    const emptyCwd = tempDir();
+    const downloadsDir = tempDir();
+    const extraDir = tempDir();
+    writeAllForms(downloadsDir, couponReport({ title: 'From Downloads' }), 'reportthebug-shop');
+    writeFile(join(downloadsDir, 'random.html'), '<!doctype html><html><body>Not a report</body></html>');
+    writeFile(join(downloadsDir, 'package.json'), JSON.stringify({ name: 'ignore-me' }));
+    writeFile(join(extraDir, 'extra.json'), JSON.stringify(couponReport({ title: 'From extra dir' })));
+
+    const dlOnly = await connect(emptyCwd, { downloadsDir });
+    try {
+      const first = await dlOnly.call('list_reports');
+      expect(first.json.total).toBe(0);
+      expect(String(first.json.hint)).toContain('includeDownloads: true');
+
+      const withDl = await dlOnly.call('list_reports', { includeDownloads: true });
+      const reports = withDl.json.reports as Array<{ path: string; title: string }>;
+      expect(reports).toHaveLength(3);
+      expect(reports.every((r) => r.title === 'From Downloads')).toBe(true);
+      expect(reports.some((r) => r.path.includes('random.html'))).toBe(false);
+
+      const summary = await dlOnly.call('get_report_summary', { report: 'reportthebug-shop.html' });
+      expect(summary.result.isError).toBeFalsy();
+      expect(summary.json.title).toBe('From Downloads');
+    } finally {
+      await dlOnly.close();
+    }
+
+    const withExtra = await connect(emptyCwd, { extraDirs: [extraDir], downloadsDir: null });
+    try {
+      const list = await withExtra.call('list_reports');
+      expect(list.json.total).toBe(1);
+      const summary = await withExtra.call('get_report_summary', { report: 'extra.json' });
+      expect(summary.result.isError).toBeFalsy();
+      expect(summary.json.title).toBe('From extra dir');
+    } finally {
+      await withExtra.close();
+    }
+  });
 });

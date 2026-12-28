@@ -2,7 +2,7 @@ import { StrictMode, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client';
 import { SCAN_RULES, defaultRedactionRules, encodeBundleZip, scanBundle, type Bundle, type RedactionFinding } from 'reportthebug-capture-core';
 import { GIST_WARNING, IntegrationError, OfflineModeError, parseGitHubRepo, sendReportToGitHub, sendReportToLinear, verifyGitHub } from '@reportthebug/integrations';
-import { draftIssue, findSuspects, summarize, toMarkdown } from '@reportthebug/report-tools';
+import { draftIssue, findSuspects, summarize, toAiPrompt, toMarkdown } from '@reportthebug/report-tools';
 import { buildReportHtml, reportFileName } from '@reportthebug/report-viewer';
 import { AppShell, Badge, Button, Input, Notice, Section, Textarea, followSystemTheme } from '@reportthebug/ui-kit';
 import { drafts, pruneDrafts, videos, type Draft } from '../lib/idb.js';
@@ -105,6 +105,18 @@ function Review(): ReactNode {
     } catch {
       saveFile('bug-report.md', md, 'text/markdown');
       setResult({ tone: 'info', text: 'The clipboard was not available, so the Markdown was saved as a file.' });
+    }
+  };
+
+  const copyAiPrompt = async () => {
+    const b = final();
+    const prompt = toAiPrompt(b, { reportFileName: reportFileName(b) });
+    try {
+      await navigator.clipboard.writeText(prompt);
+      setResult({ tone: 'good', text: 'Copied an AI prompt. Paste it into Claude Code, Cursor or Codex.' });
+    } catch {
+      saveFile('bug-report-prompt.md', prompt, 'text/markdown');
+      setResult({ tone: 'info', text: 'The clipboard was not available, so the AI prompt was saved as a file.' });
     }
   };
 
@@ -237,6 +249,9 @@ function Review(): ReactNode {
               <div className="space-y-2">
                 <Button className="w-full" colorScheme="primary" onClick={saveHtml} data-testid="save-html">
                   Save report file (.html)
+                </Button>
+                <Button variant="outline" className="w-full" onClick={() => void copyAiPrompt()} data-testid="copy-ai-prompt">
+                  Copy AI prompt
                 </Button>
                 <div className="grid grid-cols-2 gap-2">
                   <Button variant="outline" onClick={() => void copyMarkdown()} data-testid="copy-markdown">

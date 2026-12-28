@@ -1,7 +1,7 @@
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
-import { createServer } from '../src/index.js';
+import { createServer, type ServerOptions } from '../src/index.js';
 
 export interface Called {
   result: CallToolResult;
@@ -11,8 +11,11 @@ export interface Called {
   text: string;
 }
 
-export async function connect(cwd: string): Promise<{ client: Client; call: (name: string, args?: Record<string, unknown>) => Promise<Called>; close: () => Promise<void> }> {
-  const server = createServer({ cwd });
+export async function connect(
+  cwd: string,
+  opts: Omit<ServerOptions, 'cwd'> = {},
+): Promise<{ client: Client; call: (name: string, args?: Record<string, unknown>) => Promise<Called>; close: () => Promise<void> }> {
+  const server = createServer({ cwd, downloadsDir: null, ...opts });
   const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
   const client = new Client({ name: 'test-client', version: '1.0.0' });
   await Promise.all([server.connect(serverSide), client.connect(clientSide)]);

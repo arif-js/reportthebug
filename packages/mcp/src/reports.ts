@@ -3,6 +3,7 @@
  * `*.json` files. Reports are cached by path, size and modified time.
  */
 import { open, readdir, readFile, stat } from 'node:fs/promises';
+import { homedir } from 'node:os';
 import { basename, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import type { Bundle } from 'reportthebug-capture-core';
 import { EMBED_ID, loadReport, summarize, type ReportFormat } from '@reportthebug/report-tools';
@@ -82,10 +83,48 @@ async function looksLikeReport(path: string, size: number): Promise<boolean> {
   return (await readFile(path, 'utf8')).includes(`id="${EMBED_ID}"`);
 }
 
+export interface ReportStoreOptions {
+  /** Additional folders to search alongside the working directory. */
+  extraDirs?: string[];
+  /** Search the Downloads folder by default for reportthebug-* files. Default false. */
+  includeDownloads?: boolean;
+  /** Override the Downloads folder path, or pass null to disable Downloads discovery. */
+  downloadsDir?: string | null;
+}
+
+export interface SearchRoot {
+  dir: string;
+  maxDepth: number;
+  strictName?: boolean;
+}
+
+/** True only for files clearly named by reportthebug, used when scanning shared folders like Downloads. */
+export function isStrictReportthebugName(name: string): boolean {
+  const lower = name.toLowerCase();
+  if (lower.endsWith('.reportthebug.zip') || lower.endsWith('.reportthebug.json') || lower.endsWith('.reportthebug.html')) return true;
+  return lower.startsWith('reportthebug-') && (lower.endsWith('.html') || lower.endsWith('.htm') || lower.endsWith('.json') || lower.endsWith('.zip'));
+}
+
 export class ReportStore {
   private cache = new Map<string, { size: number; mtimeMs: number; report: LoadedReport }>();
+  readonly extraDirs: string[];
+  readonly includeDownloads: boolean;
+  readonly downloadsDir: string | undefined;
 
-  constructor(readonly cwd: string) {}
+  constructor(readonly cwd: string, opts: ReportStoreOptions = {}) {
+    const resolvedCwd = resolve(cwd);
+    const seen = new Set([resolvedCwd]);
+    this.extraDirs = [];
+    for (const d of opts.extraDirs ?? []) {
+      const abs = resolve(resolvedCwd, d);
+      if (!seen.has(abs)) {
+        seen.add(abs);
+        this.extraDirs.push(abs);
+      }
+    }
+    this.includeDownloads = opts.includeDownloads ?? false;
+    this.downloadsDir = opts.downloadsDir === null ? undefined : resolve(opts.downloadsDir ?? join(homedir(), 'Downloads'));
+  }
 
   display(path: string): string {
     const rel = relative(this.cwd, path);
@@ -122,19 +161,39 @@ export class ReportStore {
   /** The folders searched when list_reports gets no folder. */
   async defaultFolders(): Promise<string[]> {
     const folders = [this.cwd];
-    const extra = join(this.cwd, REPORTS_FOLDER);
-    try {
-      if ((await stat(extra)).isDirectory()) folders.push(extra);
-    } catch {}
+    const seen = new Set(folders);
+    const addIfDir = async (dir: string) => {
+      if (seen.has(dir)) return;
+      try {
+        if ((await stat(dir)).isDirectory()) {
+          seen.add(dir);
+          folders.push(dir);
+        }
+      } catch {}
+    };
+    await addIfDir(join(this.cwd, REPORTS_FOLDER));
+    for (const dir of this.extraDirs) await addIfDir(dir);
     return folders;
   }
 
-  /** Report files under the folders, up to two levels deep, skipping node_modules and .git. */
-  async findFiles(folders: string[]): Promise<{ files: { path: string; size: number; mtimeMs: number }[]; truncated: boolean }> {
+  /** Counts reportthebug-* files directly in the Downloads folder without opening unrelated files. */
+  async countDownloadsReports(): Promise<number> {
+    if (!this.downloadsDir) return 0;
+    try {
+      if (!(await stat(this.downloadsDir)).isDirectory()) return 0;
+    } catch {
+      return 0;
+    }
+    const { files } = await this.findFiles([{ dir: this.downloadsDir, maxDepth: 0, strictName: true }]);
+    return files.length;
+  }
+
+  /** Report files under the given folders (or SearchRoots), skipping node_modules and .git. */
+  async findFiles(targets: Array<string | SearchRoot>): Promise<{ files: { path: string; size: number; mtimeMs: number }[]; truncated: boolean }> {
     const seen = new Set<string>();
     const files: { path: string; size: number; mtimeMs: number }[] = [];
     let truncated = false;
-    const visit = async (dir: string, depth: number): Promise<void> => {
+    const visit = async (dir: string, depth: number, maxDepth: number, strictName: boolean): Promise<void> => {
       if (truncated) return;
       let entries;
       try {
@@ -146,10 +205,11 @@ export class ReportStore {
       for (const entry of entries) {
         const full = join(dir, entry.name);
         if (entry.isDirectory()) {
-          if (depth < MAX_DEPTH && !SKIP_DIRS.has(entry.name)) await visit(full, depth + 1);
+          if (depth < maxDepth && !SKIP_DIRS.has(entry.name)) await visit(full, depth + 1, maxDepth, strictName);
           continue;
         }
-        if (!entry.isFile() || !isCandidateName(entry.name) || seen.has(full)) continue;
+        if (!entry.isFile() || seen.has(full)) continue;
+        if (strictName ? !isStrictReportthebugName(entry.name) : !isCandidateName(entry.name)) continue;
         if (files.length >= MAX_FILES) {
           truncated = true;
           return;
@@ -163,12 +223,16 @@ export class ReportStore {
         } catch {}
       }
     };
-    for (const folder of folders) await visit(folder, 0);
+    for (const target of targets) {
+      if (typeof target === 'string') await visit(target, 0, MAX_DEPTH, false);
+      else await visit(target.dir, 0, target.maxDepth, target.strictName ?? false);
+    }
     return { files, truncated };
   }
 
-  async list(opts: { folder?: string; limit?: number } = {}): Promise<{ searched: string[]; reports: ReportListEntry[]; total: number; truncated: boolean }> {
-    let folders: string[];
+  async list(opts: { folder?: string; limit?: number; includeDownloads?: boolean } = {}): Promise<{ searched: string[]; reports: ReportListEntry[]; total: number; truncated: boolean; downloadsAvailable?: number }> {
+    const roots: SearchRoot[] = [];
+    const useDownloads = !opts.folder && (opts.includeDownloads ?? this.includeDownloads);
     if (opts.folder) {
       const abs = resolve(this.cwd, opts.folder);
       let ok = false;
@@ -176,11 +240,18 @@ export class ReportStore {
         ok = (await stat(abs)).isDirectory();
       } catch {}
       if (!ok) throw new ReportError(`The folder ${this.display(abs)} does not exist.`);
-      folders = [abs];
+      roots.push({ dir: abs, maxDepth: MAX_DEPTH });
     } else {
-      folders = await this.defaultFolders();
+      for (const dir of await this.defaultFolders()) roots.push({ dir, maxDepth: MAX_DEPTH });
+      if (useDownloads && this.downloadsDir) {
+        try {
+          if ((await stat(this.downloadsDir)).isDirectory()) {
+            roots.push({ dir: this.downloadsDir, maxDepth: 0, strictName: true });
+          }
+        } catch {}
+      }
     }
-    const found = await this.findFiles(folders);
+    const found = await this.findFiles(roots);
     const entries: { entry: ReportListEntry; sortKey: number }[] = [];
     for (const file of found.files) {
       const base: ReportListEntry = { path: this.display(file.path), sizeKB: Math.ceil(file.size / 1024), modifiedAt: new Date(file.mtimeMs).toISOString() };
@@ -198,11 +269,13 @@ export class ReportStore {
     }
     entries.sort((a, b) => b.sortKey - a.sortKey || a.entry.path.localeCompare(b.entry.path));
     const limit = opts.limit ?? 50;
+    const downloadsAvailable = !opts.folder && !useDownloads && entries.length === 0 ? await this.countDownloadsReports() : 0;
     return {
-      searched: folders.map((f) => this.display(f)),
+      searched: roots.map((r) => this.display(r.dir)),
       reports: entries.slice(0, limit).map((e) => e.entry),
       total: entries.length,
       truncated: found.truncated || entries.length > limit,
+      ...(downloadsAvailable > 0 ? { downloadsAvailable } : {}),
     };
   }
 
@@ -224,6 +297,25 @@ export class ReportStore {
         const report = await this.load(file.path);
         if (report.bundle.meta.id === trimmed) return report;
       } catch {}
+    }
+    if (this.downloadsDir && (this.includeDownloads || isStrictReportthebugName(trimmed))) {
+      let ok = false;
+      try {
+        ok = (await stat(this.downloadsDir)).isDirectory();
+      } catch {}
+      if (ok) {
+        const dl = await this.findFiles([{ dir: this.downloadsDir, maxDepth: 0, strictName: true }]);
+        const dlByName = dl.files.filter((f) => basename(f.path) === trimmed);
+        if (dlByName.length === 1) return this.load(dlByName[0]!.path);
+        if (this.includeDownloads) {
+          for (const file of dl.files) {
+            try {
+              const report = await this.load(file.path);
+              if (report.bundle.meta.id === trimmed) return report;
+            } catch {}
+          }
+        }
+      }
     }
     throw new ReportError(`No report found for "${trimmed}". Pass a file path (relative to ${toPosix(this.cwd)}) or an id from list_reports.`);
   }

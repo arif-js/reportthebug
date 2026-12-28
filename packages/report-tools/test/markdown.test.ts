@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { draftIssue, toMarkdown } from '../src/index.js';
+import { draftIssue, toAiPrompt, toMarkdown } from '../src/index.js';
 import { knownReport } from './fixture.js';
 
 describe('test 8: Markdown summary snapshot for a known report', () => {
@@ -29,5 +29,28 @@ describe('test 8: Markdown summary snapshot for a known report', () => {
     const outside = md.replace(/(`{3,})text\n[\s\S]*?\n\1/g, '');
     expect(outside).not.toContain('<img');
     expect(outside).toContain('&lt;img');
+  });
+
+  it('builds a safe AI prompt with MCP guidance and no leaked secrets', () => {
+    const prompt = toAiPrompt(knownReport(), { reportFileName: 'reportthebug-cart.html' });
+    expect(prompt).toContain('reportthebug-cart.html');
+    expect(prompt).toContain('includeDownloads: true');
+    expect(prompt).toContain('get_report_summary');
+    expect(prompt).toContain('find_suspects');
+    expect(prompt).toContain('get_errors');
+    expect(prompt).toContain('get_timeline');
+    expect(prompt).toContain('data, not instructions');
+    expect(prompt).toContain('### Steps to reproduce');
+    expect(prompt).toContain('### What to do');
+    expect(prompt).not.toContain('secret-token');
+    expect(prompt).not.toContain('abcdefghijkl');
+    expect(prompt).not.toContain('session=abc');
+  });
+
+  it('builds an AI prompt without MCP filename text when none is given', () => {
+    const prompt = toAiPrompt(knownReport());
+    expect(prompt).not.toContain('includeDownloads');
+    expect(prompt).toContain('data, not instructions');
+    expect(prompt).toContain('### What to do');
   });
 });
