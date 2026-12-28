@@ -14,6 +14,7 @@ A Chrome extension saves the replay, console errors, network calls and steps in 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![MCP](https://img.shields.io/badge/MCP-server-8A2BE2)](https://modelcontextprotocol.io)
 [![Glama](https://glama.ai/mcp/servers/arif-js/reportthebug/badges/score.svg)](https://glama.ai/mcp/servers/arif-js/reportthebug)
+[![Listed on mcpservers.org](https://mcpservers.org/badge.svg)](https://mcpservers.org/servers/arif-js/reportthebug)
 [![Node](https://img.shields.io/node/v/reportthebug-mcp)](https://nodejs.org)
 [![GitHub stars](https://img.shields.io/github/stars/arif-js/reportthebug?style=social)](https://github.com/arif-js/reportthebug)
 
@@ -25,7 +26,7 @@ A Chrome extension saves the replay, console errors, network calls and steps in 
 
 ![A coupon bug on the sample cart, then the review page creates a GitHub issue, then the report opened offline: likely cause, steps, console, network and replay](docs/media/demo.gif)
 
-Status: version 0.1.3. Available on the [Chrome Web Store](https://chromewebstore.google.com/detail/reportthebug/gbehmjaldkponikohijgmneichoecoff) and npm.
+Status: version 0.2.0. Available on the [Chrome Web Store](https://chromewebstore.google.com/detail/reportthebug/gbehmjaldkponikohijgmneichoecoff) and npm.
 
 ## What it does
 
