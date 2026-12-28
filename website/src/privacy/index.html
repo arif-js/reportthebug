@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Privacy policy · reportthebug</title>
+    <meta name="description" content="Privacy policy for the reportthebug Chrome extension." />
+    <meta name="theme-color" content="#09090B" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="canonical" href="https://reportthebug.arifcodes.com/privacy/" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <header class="recorder-bar" role="banner">
+      <div class="recorder-inner">
+        <a href="/" class="recorder-brand">
+          <img src="/icon.svg" alt="" width="18" height="18" />
+          <span class="brand-name">reportthebug</span>
+        </a>
+        <nav class="recorder-actions" aria-label="Primary navigation">
+          <a href="/" class="nav-link">Home</a>
+          <a
+            href="https://github.com/arif-js/reportthebug"
+            class="nav-link"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            GitHub
+          </a>
+          <a
+            href="https://chromewebstore.google.com/detail/reportthebug/gbehmjaldkponikohijgmneichoecoff"
+            class="cta-pill"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Add to Chrome
+          </a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="policy-page">
+      <a href="/" class="policy-back">← Back to reportthebug</a>
+      <h1>Privacy policy for the reportthebug extension</h1>
+      <p class="policy-updated">Last updated: December 25, 2026</p>
+
+      <p>
+        reportthebug is a Chrome extension that turns a bug on a web page into one report file. The
+        report is made and kept on your computer. The maintainer has no server, gets no copy of your
+        reports and collects no usage data.
+      </p>
+
+      <h2>What the extension records</h2>
+      <p>It records a page only when you allow it, in one of two ways:</p>
+      <ul>
+        <li>
+          <strong>You turn on site access</strong> for one site or for all sites. The extension then
+          records pages on those sites while they are open, so a report can cover the last few
+          minutes.
+        </li>
+        <li>
+          <strong>You press Report</strong> on a page without site access. The report then covers
+          only that moment.
+        </li>
+      </ul>
+      <p>A recording can contain:</p>
+      <ul>
+        <li>the page address, title and content, so the page can be replayed</li>
+        <li>your clicks, scrolling, typing and moves between pages</li>
+        <li>console messages and errors</li>
+        <li>network requests: address, headers, status, timing, and text bodies up to a size limit</li>
+        <li>a screenshot of the visible part of the tab, taken when you press Report</li>
+        <li>a video of the tab without sound, only if you press <strong>Record tab video</strong></li>
+        <li>device details: browser, system, screen and window size, language and time zone</li>
+      </ul>
+
+      <h2>What is hidden</h2>
+      <p>These are masked before a report is made:</p>
+      <ul>
+        <li>password fields and card fields</li>
+        <li>other typed values, unless you turn this off in settings or for a site</li>
+        <li>Authorization, Cookie and similar headers</li>
+        <li>values that look like tokens, keys or passwords in addresses, request bodies and console messages</li>
+      </ul>
+      <p>
+        Automatic masking can miss things. Other text on the page, screenshots and videos can still
+        show private information. Before you save or send a report, the review page lists things
+        that may be private, and you can blur parts of the screenshot. The
+        <strong>Mask all page text</strong> setting hides page text in the replay.
+      </p>
+
+      <h2>Where it is kept, and for how long</h2>
+      <p>
+        Everything is kept in the extension's own storage in your browser. It is not synced to your
+        Google account.
+      </p>
+      <table class="policy-table">
+        <thead>
+          <tr>
+            <th>What</th>
+            <th>How long</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>The recent recording of a tab</td>
+            <td>
+              About the last 3 minutes (you can choose 1 to 10). Older parts are removed as new ones
+              are recorded. The rest is removed when you close the tab.
+            </td>
+          </tr>
+          <tr>
+            <td>Unsent reports and their videos</td>
+            <td>
+              One day. They are removed soon after that while you use Chrome, or the next time you
+              start it.
+            </td>
+          </tr>
+          <tr>
+            <td>A video you stopped without making a report</td>
+            <td>
+              Until you close the tab or start another video, and never longer than an unsent
+              report.
+            </td>
+          </tr>
+          <tr>
+            <td>Settings, including a GitHub token or Linear key you add</td>
+            <td>Until you delete them or remove the extension.</td>
+          </tr>
+        </tbody>
+      </table>
+      <p>
+        Files you save go to your downloads folder and stay there until you delete them. Removing
+        the extension deletes everything it stored in the browser.
+      </p>
+
+      <h2>When data leaves your computer</h2>
+      <p>Only when you set up a service and use it:</p>
+      <ul>
+        <li>
+          <strong>GitHub</strong>, or the GitHub Enterprise address you enter. The extension uses
+          your token to check the repository, and sends the issue when you press the button. If you
+          choose the secret gist option, the whole report is uploaded to a gist. Anyone with the
+          gist link can open it.
+        </li>
+        <li>
+          <strong>Linear.</strong> The extension uses your key to check the connection and list your
+          teams, and sends the issue and the report file when you press the button.
+        </li>
+      </ul>
+      <p>
+        Your token or key is sent only to the service it belongs to. What you send is then covered
+        by that service's own privacy policy. <strong>Offline mode</strong> in settings turns all of
+        this off.
+      </p>
+      <p>
+        The extension has no analytics, ads or tracking. Your data is never sold, never used for
+        advertising or credit decisions, and never used for anything other than making and sending
+        your bug reports. The use of information received from Chrome APIs follows the Chrome Web
+        Store User Data Policy, including the Limited Use requirements.
+      </p>
+
+      <h2>Your choices</h2>
+      <ul>
+        <li>Turn site access off at any time in Chrome's extension settings.</li>
+        <li>Remove your GitHub token or Linear key in the extension's settings.</li>
+        <li>Remove the extension to delete everything it stored.</li>
+      </ul>
+
+      <h2>Changes and contact</h2>
+      <p>
+        Changes to this policy are published on this page, and its history is public in the
+        <a href="https://github.com/arif-js/reportthebug/blob/main/docs/privacy.md" target="_blank" rel="noopener noreferrer">reportthebug repository</a>.
+        Questions: <a href="mailto:dev@arifcodes.com">dev@arifcodes.com</a>.
+      </p>
+    </main>
+  </body>
+</html>

@@ -1,0 +1,493 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>reportthebug · One click bug reports for humans and AI agents</title>
+    <meta
+      name="description"
+      content="Catch the bug that already happened. One click saves the last 3 minutes of replay, console errors, network calls, and steps into a single offline HTML file. A read-only MCP server lets your AI agent fix it."
+    />
+    <meta name="theme-color" content="#09090B" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="apple-touch-icon" href="/icon.png" />
+
+    <link rel="canonical" href="https://reportthebug.arifcodes.com/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://reportthebug.arifcodes.com/" />
+    <meta property="og:title" content="reportthebug · One click bug reports for humans and AI agents" />
+    <meta
+      property="og:description"
+      content="Catch the bug that already happened. Replay, errors, network calls, and steps in one offline HTML file, plus a read-only MCP server for AI agents."
+    />
+    <meta property="og:image" content="https://reportthebug.arifcodes.com/social-preview.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="reportthebug · One click bug reports for humans and AI agents" />
+    <meta
+      name="twitter:description"
+      content="One click saves the last 3 minutes into a single offline HTML file. Your AI agent reads it with reportthebug-mcp."
+    />
+    <meta name="twitter:image" content="https://reportthebug.arifcodes.com/social-preview.png" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <header class="recorder-bar" role="banner" aria-label="Live flight recorder telemetry">
+      <div class="recorder-inner">
+        <a href="#top" class="recorder-brand">
+          <img src="/icon.svg" alt="" width="18" height="18" />
+          <span class="brand-name">reportthebug</span>
+          <span class="status-pill" id="rec-status-pill">
+            <span class="status-dot" id="rec-dot"></span>
+            <span id="rec-status-text">BUFFERING</span>
+          </span>
+          <span class="mono rec-timer" id="rec-timer">00:00.0 / 03:00</span>
+        </a>
+
+        <div class="recorder-counters mono" aria-live="polite">
+          <span class="counter"><b id="cnt-clicks">0</b> clicks</span>
+          <span class="counter"><b id="cnt-keys">0</b> keys</span>
+          <span class="counter counter-err" id="cnt-errs-wrap"><b id="cnt-errs">0</b> err</span>
+          <button type="button" class="kbd-trigger" id="bar-report-btn" title="Capture this specimen (Alt+Shift+B)">
+            <kbd>Alt+Shift+B</kbd>
+          </button>
+        </div>
+
+        <nav class="recorder-actions" aria-label="Primary navigation">
+          <span class="version-chip mono">v0.2.0</span>
+          <a href="#playground" class="nav-link hide-mobile">Playground</a>
+          <a href="/privacy/" class="nav-link hide-mobile">Privacy</a>
+          <a
+            href="https://github.com/arif-js/reportthebug"
+            class="nav-link hide-sm"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            GitHub
+          </a>
+          <a
+            href="https://chromewebstore.google.com/detail/reportthebug/gbehmjaldkponikohijgmneichoecoff"
+            class="cta-pill"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Add to Chrome
+          </a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="top">
+      <section class="hero">
+        <div class="container hero-copy">
+          <p class="eyebrow mono">LOCAL-FIRST CHROME EXTENSION + READ-ONLY MCP SERVER</p>
+          <h1>Catch the bug that<br />already happened.</h1>
+          <p class="hero-sub">
+            One click saves the last 3 minutes of replay, console errors, network calls, and steps
+            in one offline HTML file. Your AI agent reads it and fixes the cause.
+          </p>
+          <div class="hero-ctas">
+            <a
+              href="https://chromewebstore.google.com/detail/reportthebug/gbehmjaldkponikohijgmneichoecoff"
+              class="btn btn-primary"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Add to Chrome
+            </a>
+            <a href="#bench" class="btn btn-secondary">Try the specimen</a>
+            <button type="button" class="cmd-chip mono" id="hero-copy-cmd" data-copy="npx -y reportthebug-mcp --include-downloads">
+              <span>$ npx -y reportthebug-mcp</span>
+              <span class="copy-state" id="hero-copy-state">Copy</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="container" id="bench">
+          <div class="specimen-shell" id="specimen-shell">
+            <div class="shutter-flash" id="shutter-flash" aria-hidden="true"></div>
+
+            <div class="specimen-toolbar">
+              <div class="specimen-tabs" role="tablist" aria-label="Broken specimen scenarios">
+                <button
+                  type="button"
+                  role="tab"
+                  class="spec-tab is-active"
+                  id="tab-cart"
+                  aria-selected="true"
+                  aria-controls="specimen-stage"
+                  data-scenario="cart"
+                >
+                  <span class="mono tab-num">01</span>
+                  <span>Thrown Error</span>
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  class="spec-tab"
+                  id="tab-orders"
+                  aria-selected="false"
+                  aria-controls="specimen-stage"
+                  data-scenario="orders"
+                >
+                  <span class="mono tab-num">02</span>
+                  <span>500 Backend</span>
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  class="spec-tab"
+                  id="tab-profile"
+                  aria-selected="false"
+                  aria-controls="specimen-stage"
+                  data-scenario="profile"
+                >
+                  <span class="mono tab-num">03</span>
+                  <span>Layout Overflow</span>
+                </button>
+              </div>
+              <div class="bench-meta mono">
+                <span class="meta-label" id="bench-mode-label">ACT 1 · LIVE SPECIMEN</span>
+              </div>
+            </div>
+
+            <div class="specimen-stage" id="specimen-stage">
+              <div class="act-live" id="act-live">
+                <div class="pane pane-app">
+                  <div class="pane-head">
+                    <div class="browser-dots" aria-hidden="true">
+                      <span></span><span></span><span></span>
+                    </div>
+                    <div class="url-bar mono" id="specimen-url">https://shop.example/cart/</div>
+                    <span class="sample-badge mono" id="specimen-state-badge">READY</span>
+                  </div>
+
+                  <div class="pane-body" id="specimen-body">
+                    <div class="mini-app" data-app="cart">
+                      <div class="mini-app-title">Your cart</div>
+                      <ul class="cart-list">
+                        <li><span>Blue mug × 2</span><span class="mono">$24.00</span></li>
+                        <li><span>Tea sampler × 1</span><span class="mono">$18.00</span></li>
+                      </ul>
+                      <div class="cart-total-row">
+                        <span>Total</span>
+                        <strong class="mono" id="cart-total">$42.00</strong>
+                      </div>
+                      <label class="field-label" for="demo-coupon">Coupon code</label>
+                      <div class="input-row">
+                        <input
+                          id="demo-coupon"
+                          class="demo-input mono"
+                          type="text"
+                          value="VIP2026"
+                          autocomplete="off"
+                          spellcheck="false"
+                        />
+                        <button type="button" class="btn-action" id="btn-apply-coupon">
+                          Apply coupon
+                        </button>
+                      </div>
+                      <p class="inline-alert" id="cart-alert" hidden></p>
+                    </div>
+
+                    <div class="mini-app" data-app="orders" hidden>
+                      <div class="mini-app-title">Orders</div>
+                      <p class="mini-app-desc">Fetch recent orders from <code>/api/orders?page=1</code>.</p>
+                      <div class="orders-box">
+                        <span class="mono orders-status" id="orders-status">Idle. Click to fetch orders.</span>
+                        <button type="button" class="btn-action" id="btn-load-orders">
+                          Load orders
+                        </button>
+                      </div>
+                      <p class="inline-alert" id="orders-alert" hidden></p>
+                    </div>
+
+                    <div class="mini-app" data-app="profile" hidden>
+                      <div id="profile-banner-slot"></div>
+                      <div class="mini-app-title">Workspace profile</div>
+                      <p class="mini-app-desc">Expand account details to inspect plan metadata.</p>
+                      <div class="profile-actions">
+                        <button type="button" class="btn-action" id="btn-show-details">
+                          Show details
+                        </button>
+                      </div>
+                      <div class="profile-viewport" id="profile-viewport">
+                        <div class="profile-card">
+                          <span>Account</span>
+                          <span class="mono">Acme Demo Team</span>
+                        </div>
+                        <div id="profile-overflow-slot"></div>
+                      </div>
+                      <p class="inline-alert" id="profile-alert" hidden></p>
+                    </div>
+                  </div>
+
+                  <div class="pane-foot">
+                    <span class="foot-hint" id="specimen-hint">Break it first, then capture the last 3 minutes.</span>
+                    <button type="button" class="btn-report" id="btn-report-bug">
+                      <span class="rec-mini-dot"></span>
+                      <span>Report bug</span>
+                      <kbd>Alt+Shift+B</kbd>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="pane pane-tape">
+                  <div class="pane-head">
+                    <span class="mono pane-title">ROLLING BUFFER</span>
+                    <span class="mono pane-sub">3m ring · local memory</span>
+                  </div>
+                  <ol class="tape-list mono" id="tape-list" aria-live="polite"></ol>
+                </div>
+              </div>
+
+              <div class="act-report" id="act-report" hidden>
+                <div class="report-topbar">
+                  <div class="report-file mono">
+                    <span class="file-dot"></span>
+                    <span id="report-filename">reportthebug-cart.html</span>
+                    <span class="offline-tag">OFFLINE</span>
+                  </div>
+                  <div class="report-actions">
+                    <a class="text-link mono" id="report-live-link" href="/cart/">Open live sample ↗</a>
+                    <button type="button" class="btn-reset mono" id="btn-reset-specimen">Reset specimen</button>
+                  </div>
+                </div>
+
+                <div class="report-grid">
+                  <div class="report-col">
+                    <div class="report-label-row">
+                      <span class="mono col-label">SAVED REPORT SUMMARY</span>
+                      <span class="area-badge mono" id="rep-area">frontend</span>
+                    </div>
+                    <h2 class="report-title" id="rep-title">Uncaught TypeError in applyCoupon</h2>
+                    <p class="report-note" id="rep-cause">
+                      Unknown coupon returns undefined, then code reads coupon.discount.
+                    </p>
+                    <div class="report-meta mono" id="rep-meta"></div>
+
+                    <div class="mini-timeline">
+                      <div class="mono sub-label">CAPTURED TIMELINE</div>
+                      <ul class="timeline-list mono" id="rep-timeline"></ul>
+                    </div>
+                  </div>
+
+                  <div class="report-col report-col-mcp">
+                    <div class="report-label-row">
+                      <span class="mono col-label">REPORTTHEBUG-MCP TRACE</span>
+                      <span class="pass-badge mono" id="rep-pass">clickspec PASS</span>
+                    </div>
+                    <div class="mcp-trace mono">
+                      <div class="trace-step">
+                        <span class="trace-call" id="rep-tool-call">get_errors("reportthebug-cart.html")</span>
+                        <pre class="trace-json" id="rep-tool-json"></pre>
+                      </div>
+                      <div class="trace-step">
+                        <span class="trace-call">minimal diff patch</span>
+                        <pre class="trace-diff" id="rep-diff"></pre>
+                      </div>
+                      <div class="trace-verify">
+                        <span class="verify-check">✓</span>
+                        <span id="rep-verify">clickspec.test_from_report() passed in 1.2s</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section xray-section" id="privacy">
+        <div class="container">
+          <div class="section-head">
+            <p class="eyebrow mono">PRIVACY X-RAY</p>
+            <h2>Secrets never leave your tab.</h2>
+            <p class="section-sub">
+              Before anything is written to the file, passwords, typed values, auth headers, tokens,
+              and keys are masked right in your browser. Drag the scanner to compare.
+            </p>
+          </div>
+
+          <div class="xray-frame" id="xray-frame" style="--split: 46%">
+            <div class="xray-header mono">
+              <span class="xray-tag tag-raw">RAW MEMORY</span>
+              <span class="xray-hint">← Drag to scan →</span>
+              <span class="xray-tag tag-masked">SAVED REPORT</span>
+            </div>
+
+            <div class="xray-stage">
+              <div class="xray-layer xray-raw mono" aria-hidden="true">
+                <div class="xray-line"><span class="ln">01</span><span class="k">Authorization:</span> <span class="v-raw">Bearer demo_bearer_9f8a7c2e_0019_a4c8d1</span>  <span class="xray-tail">HTTP/2</span></div>
+                <div class="xray-line"><span class="ln">02</span><span class="k">Cookie:</span> <span class="v-raw">session=session_4k9p2m_prod_8a1f_77e2</span>; theme=dark</div>
+                <div class="xray-line"><span class="ln">03</span><span class="k">POST</span> /api/checkout?token=<span class="v-raw">demo_9c21_live_7b4e_91f0</span>  <span class="xray-tail">200 OK</span></div>
+                <div class="xray-line"><span class="ln">04</span><span class="k">x-api-key:</span> <span class="v-raw">demo_key_71a0c4b9_e312_9f0a_cc82</span>  <span class="xray-tail">header</span></div>
+                <div class="xray-line"><span class="ln">05</span><span class="k">input#coupon</span> = "<span class="v-raw">VIP2026_PARTNER_FLASH_SALE_90</span>"  <span class="xray-tail">typed</span></div>
+                <div class="xray-line"><span class="ln">06</span><span class="k">input#card</span> = "<span class="v-raw">4000 0000 0000 0002  exp 09/29</span>"  <span class="xray-tail">card</span></div>
+                <div class="xray-line"><span class="ln">07</span><span class="k">page.text</span> = "Receipt sent to <span class="v-warn">alex.rivera@example.com</span>"</div>
+              </div>
+
+              <div class="xray-layer xray-masked mono">
+                <div class="xray-line"><span class="ln">01</span><span class="k">Authorization:</span> <span class="cap">[masked · bearer token redacted]</span>  <span class="xray-tail">HTTP/2</span></div>
+                <div class="xray-line"><span class="ln">02</span><span class="k">Cookie:</span> <span class="cap">[masked · session cookie redacted]</span>; theme=dark</div>
+                <div class="xray-line"><span class="ln">03</span><span class="k">POST</span> /api/checkout?token=<span class="cap">[masked · query token]</span>  <span class="xray-tail">200 OK</span></div>
+                <div class="xray-line"><span class="ln">04</span><span class="k">x-api-key:</span> <span class="cap">[masked · api key header redacted]</span>  <span class="xray-tail">header</span></div>
+                <div class="xray-line"><span class="ln">05</span><span class="k">input#coupon</span> = "<span class="cap">[masked · typed input redacted]</span>"  <span class="xray-tail">typed</span></div>
+                <div class="xray-line"><span class="ln">06</span><span class="k">input#card</span> = "<span class="cap">[masked · payment card redacted]</span>"  <span class="xray-tail">card</span></div>
+                <div class="xray-line"><span class="ln">07</span><span class="k">page.text</span> = "Receipt sent to <span class="cap-warn">flagged in review scan</span>"</div>
+              </div>
+
+              <div class="xray-divider" id="xray-divider" aria-hidden="true">
+                <div class="xray-handle">
+                  <span>‹ ›</span>
+                </div>
+              </div>
+
+              <input
+                type="range"
+                id="xray-range"
+                class="xray-range"
+                min="0"
+                max="100"
+                value="46"
+                aria-label="Compare raw memory and masked saved report"
+              />
+            </div>
+            <p class="xray-footnote">
+              All values above are synthetic demo strings. On real pages, review flags emails and
+              other sensitive text before you save or send. <a href="/privacy/">Read the privacy policy →</a>
+            </p>
+          </div>
+
+          <div class="spec-grid">
+            <div class="spec-tile">
+              <div class="spec-num mono">0</div>
+              <div class="spec-label">Servers</div>
+              <div class="spec-desc">No backend. No cloud copy.</div>
+            </div>
+            <div class="spec-tile">
+              <div class="spec-num mono">0</div>
+              <div class="spec-label">Accounts</div>
+              <div class="spec-desc">No sign up. No analytics.</div>
+            </div>
+            <div class="spec-tile">
+              <div class="spec-num mono">1</div>
+              <div class="spec-label">Offline .html</div>
+              <div class="spec-desc">Replay, errors, net, steps.</div>
+            </div>
+            <div class="spec-tile">
+              <div class="spec-num mono">9</div>
+              <div class="spec-label">Read-only MCP tools</div>
+              <div class="spec-desc">Plus the <code>fix_this_bug</code> prompt.</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section setup-section" id="setup">
+        <div class="container">
+          <div class="section-head">
+            <p class="eyebrow mono">MCP SETUP</p>
+            <h2>Connect your AI agent in 10 seconds.</h2>
+            <p class="section-sub">
+              Runs locally over stdio with Node 20+. Every tool is read only. Add
+              <code>--include-downloads</code> so Chrome saves are discovered automatically.
+            </p>
+          </div>
+
+          <div class="setup-box">
+            <div class="setup-tabs" role="tablist" aria-label="MCP client setup instructions">
+              <button type="button" role="tab" class="setup-tab is-active" aria-selected="true" data-client="claude-code">Claude Code</button>
+              <button type="button" role="tab" class="setup-tab" aria-selected="false" data-client="cursor">Cursor</button>
+              <button type="button" role="tab" class="setup-tab" aria-selected="false" data-client="vscode">VS Code</button>
+              <button type="button" role="tab" class="setup-tab" aria-selected="false" data-client="claude-desktop">Claude Desktop</button>
+              <button type="button" role="tab" class="setup-tab" aria-selected="false" data-client="codex">Codex CLI</button>
+              <button type="button" role="tab" class="setup-tab" aria-selected="false" data-client="windsurf">Windsurf</button>
+            </div>
+            <div class="setup-panel">
+              <div class="setup-panel-head">
+                <span class="mono setup-file" id="setup-file">Run in your project folder</span>
+                <button type="button" class="btn-copy mono" id="btn-copy-setup">Copy</button>
+              </div>
+              <pre class="setup-code mono"><code id="setup-code"></code></pre>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section playground-section" id="playground">
+        <div class="container">
+          <div class="playground-strip">
+            <div class="pg-head">
+              <div>
+                <p class="eyebrow mono">LIVE EXTENSION PLAYGROUND</p>
+                <h2>Test the real extension on seeded bugs.</h2>
+              </div>
+              <p class="pg-sub">
+                Each page below is a real hosted sample app with source maps. Open one, trigger the
+                bug, and press <kbd>Alt+Shift+B</kbd>. Also try <a href="/strict/">Strict CSP ↗</a>.
+              </p>
+            </div>
+
+            <div class="pg-cards">
+              <a class="pg-card" href="/cart/">
+                <div class="pg-card-top mono">
+                  <span>01 · /cart/</span>
+                  <span class="pg-arrow">↗</span>
+                </div>
+                <div class="pg-card-title">Coupon TypeError</div>
+                <div class="pg-card-desc">Unknown coupon throws an uncaught error mapped to TypeScript source.</div>
+              </a>
+              <a class="pg-card" href="/orders/">
+                <div class="pg-card-top mono">
+                  <span>02 · /orders/</span>
+                  <span class="pg-arrow">↗</span>
+                </div>
+                <div class="pg-card-title">Orders API 500</div>
+                <div class="pg-card-desc">Real 500 response from <code>/api/orders</code> with masked Bearer header.</div>
+              </a>
+              <a class="pg-card" href="/profile/">
+                <div class="pg-card-top mono">
+                  <span>03 · /profile/</span>
+                  <span class="pg-arrow">↗</span>
+                </div>
+                <div class="pg-card-title">Layout Shift &amp; Overflow</div>
+                <div class="pg-card-desc">Prepended banner jumps the page while a 1600px table breaks layout.</div>
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <div class="footer-brand">
+          <img src="/icon.svg" alt="" width="18" height="18" />
+          <span class="mono">reportthebug</span>
+          <span class="footer-sep">·</span>
+          <span class="footer-note">MIT licensed</span>
+        </div>
+        <nav class="footer-links" aria-label="Footer links">
+          <a href="https://chromewebstore.google.com/detail/reportthebug/gbehmjaldkponikohijgmneichoecoff" target="_blank" rel="noopener noreferrer">Chrome Web Store</a>
+          <a href="https://github.com/arif-js/reportthebug" target="_blank" rel="noopener noreferrer">GitHub</a>
+          <a href="https://www.npmjs.com/package/reportthebug-mcp" target="_blank" rel="noopener noreferrer">npm</a>
+          <a href="https://glama.ai/mcp/servers/arif-js/reportthebug" target="_blank" rel="noopener noreferrer">Glama</a>
+          <a href="https://mcpservers.org/servers/arif-js/reportthebug" target="_blank" rel="noopener noreferrer">mcpservers.org</a>
+          <a href="/privacy/">Privacy</a>
+          <a href="https://github.com/arif-js/clickspec" target="_blank" rel="noopener noreferrer">clickspec</a>
+          <a href="https://arifcodes.com" target="_blank" rel="noopener noreferrer">arifcodes.com</a>
+        </nav>
+      </div>
+    </footer>
+
+    <script src="/assets/site.js" defer></script>
+  </body>
+</html>

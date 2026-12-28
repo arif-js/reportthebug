@@ -9,6 +9,7 @@
   },
   "scripts": {
     "build": "pnpm -r --workspace-concurrency=1 run build",
+    "build:website": "pnpm --filter reportthebug-samples build && node website/build.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
     "lint": "eslint .",
