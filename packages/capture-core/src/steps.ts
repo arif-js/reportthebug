@@ -11,6 +11,8 @@ import { makeId, now } from './util.js';
 
 export interface StepCaptureOptions {
   masking?: MaskingOptions;
+  /** Live masking lookup, used when settings load after step capture starts. */
+  getMasking?: () => MaskingOptions;
   /** Wait this long after the last keystroke before writing an input step. Default 600 ms. */
   inputDebounceMs?: number;
   /** How often to look for URL changes made by single page apps. Default 250 ms. */
@@ -35,6 +37,7 @@ export function installStepCapture(doc: Document, emit: EventSink, opts: StepCap
   const win = doc.defaultView as (Window & typeof globalThis) | null;
   if (!win) return () => undefined;
   const masking = opts.masking ?? DEFAULT_MASKING;
+  const currentMasking = () => opts.getMasking?.() ?? masking;
   const clock = opts.clock ?? (() => now(win.performance));
   const debounceMs = opts.inputDebounceMs ?? 600;
   const pendingInputs = new Map<Element, { timer: ReturnType<typeof setTimeout>; t: number }>();
@@ -43,7 +46,7 @@ export function installStepCapture(doc: Document, emit: EventSink, opts: StepCap
   const describeTarget = (el: Element): StepTarget => {
     let locators = getLocators(el);
     let text = shortText(el) || undefined;
-    if (masking.maskAllText) {
+    if (currentMasking().maskAllText) {
       locators = locators.map((l) =>
         l.kind === 'text' || l.kind === 'label' || l.kind === 'placeholder'
           ? { ...l, value: MASKED_VALUE }
@@ -84,12 +87,12 @@ export function installStepCapture(doc: Document, emit: EventSink, opts: StepCap
     if (!isFormField(el)) {
       // contenteditable
       const raw = (el as HTMLElement).innerText ?? '';
-      const { value, masked } = maskInputValue(raw, {}, masking);
+      const { value, masked } = maskInputValue(raw, {}, currentMasking());
       push('input', { target: describeTarget(el), value, ...(masked ? { masked } : {}) }, t);
       return;
     }
     const raw = el.value ?? '';
-    const { value, masked } = maskInputValue(raw, { type: el.getAttribute('type'), name: el.getAttribute('name'), id: el.id, autocomplete: el.getAttribute('autocomplete') }, masking);
+    const { value, masked } = maskInputValue(raw, { type: el.getAttribute('type'), name: el.getAttribute('name'), id: el.id, autocomplete: el.getAttribute('autocomplete') }, currentMasking());
     push('input', { target: describeTarget(el), value, ...(masked ? { masked } : {}) }, t);
   };
 
@@ -132,7 +135,7 @@ export function installStepCapture(doc: Document, emit: EventSink, opts: StepCap
     if (tag === 'select') {
       const select = el as HTMLSelectElement;
       const chosen = Array.from(select.selectedOptions).map((o) => o.text.trim() || o.value);
-      const value = masking.maskAllText ? MASKED_VALUE : chosen.join(', ');
+      const value = currentMasking().maskAllText ? MASKED_VALUE : chosen.join(', ');
       push('select', { target: describeTarget(el), value });
       return;
     }
@@ -152,7 +155,7 @@ export function installStepCapture(doc: Document, emit: EventSink, opts: StepCap
       return;
     }
     if (['range', 'color', 'date', 'datetime-local', 'time', 'month', 'week'].includes(type)) {
-      const { value, masked } = maskInputValue((el as HTMLInputElement).value, { type, name: el.getAttribute('name'), id: el.id }, masking);
+      const { value, masked } = maskInputValue((el as HTMLInputElement).value, { type, name: el.getAttribute('name'), id: el.id }, currentMasking());
       push('change', { target: describeTarget(el), value, ...(masked ? { masked } : {}) });
     }
   };

@@ -13,6 +13,7 @@ import {
   describeStep,
   encodeBundleZip,
   firstLine,
+  getGraphqlInfo,
   isFailedRequest,
   shortUrl,
   type Bundle,
@@ -374,30 +375,35 @@ function renderNetwork(state: ViewerState, panel: HTMLElement): void {
   const draw = () => {
     for (const b of buttons) b.el.classList.toggle('on', b.filter === state.networkFilter);
     clear(table);
-    const rows = state.bundle.network.filter(
-      (n) =>
-        (state.networkFilter === 'all' || isFailedRequest(n)) &&
-        matchesSearch([n.method, n.url, n.status, n.error, n.requestBody?.text, n.responseBody?.text], state.networkQuery),
-    );
+    const rows = state.bundle.network.filter((n) => {
+      if (state.networkFilter !== 'all' && !isFailedRequest(n)) return false;
+      const gql = getGraphqlInfo(n);
+      return matchesSearch([n.method, n.url, n.status, n.error, n.requestBody?.text, n.responseBody?.text, gql?.operationName, gql?.errors.join(' ')], state.networkQuery);
+    });
     if (!rows.length) table.append(h('p', { class: 'muted' }, 'No requests match.'));
     for (const n of rows) {
+      const gql = getGraphqlInfo(n);
+      const gqlFail = !n.error && (n.status === undefined || n.status < 400) && !!gql && gql.errors.length > 0;
       const failed = isFailedRequest(n);
       const curlBtn = h('button', { class: 'btn ghost small-btn', 'data-testid': 'copy-curl' }, 'Copy as cURL');
       curlBtn.addEventListener('click', () => copyText(curlBtn, 'Copy as cURL', toCurl(n), `${n.id}.sh`, 'text/x-shellscript'));
       const fetchBtn = h('button', { class: 'btn ghost small-btn', 'data-testid': 'copy-fetch' }, 'Copy as fetch');
       fetchBtn.addEventListener('click', () => copyText(fetchBtn, 'Copy as fetch', toFetch(n), `${n.id}.js`, 'text/javascript'));
+      const label = `${shortUrl(n.url)}${gql?.operationName ? ` [${gql.operationName}]` : ''}`;
+      const statusText = n.error ? 'failed' : gqlFail ? `${n.status ?? 200} GQL` : n.status !== undefined ? String(n.status) : n.type;
 
       const details = h('details', { class: `net-row ${failed ? 'bad' : ''}` },
         h('summary', {},
           timeButton(state, n.t),
           h('span', { class: 'method' }, n.method),
-          h('span', { class: 'url', title: n.url }, shortUrl(n.url)),
-          h('span', { class: `status ${failed ? 'bad' : ''}` }, n.error ? 'failed' : n.status !== undefined ? String(n.status) : n.type),
+          h('span', { class: 'url', title: n.url }, label),
+          h('span', { class: `status ${failed ? 'bad' : ''}` }, statusText),
           h('span', { class: 'muted small' }, n.durationMs !== undefined ? `${Math.round(n.durationMs)} ms` : ''),
         ),
         h('div', { class: 'net-details' },
           h('div', { class: 'net-actions' }, curlBtn, fetchBtn),
           h('p', { class: 'small' }, h('strong', {}, 'URL '), n.url),
+          gql?.errors.length ? h('p', { class: 'small bad-text' }, h('strong', {}, 'GraphQL errors '), gql.errors.join('; ')) : null,
           n.error ? h('p', { class: 'small bad-text' }, h('strong', {}, 'Error '), n.error) : null,
           h('h4', {}, 'Request headers'), kv(n.requestHeaders),
           h('h4', {}, 'Response headers'), kv(n.responseHeaders),

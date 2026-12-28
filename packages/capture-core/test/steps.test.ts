@@ -117,6 +117,28 @@ describe('step capture', () => {
     stop();
     expect(JSON.stringify(steps)).not.toContain('Help');
   });
+
+  it('uses getMasking dynamically as settings finish loading', async () => {
+    let liveMasking = { maskInputs: true, maskAllText: false };
+    const steps: Step[] = [];
+    const stop = installStepCapture(document, (e) => e.kind === 'step' && steps.push(e.data), {
+      inputDebounceMs: 5,
+      urlPollMs: 10_000,
+      getMasking: () => liveMasking,
+    });
+    const email = document.getElementById('email') as HTMLInputElement;
+    email.value = 'hidden@example.com';
+    email.dispatchEvent(new Event('input', { bubbles: true }));
+    await new Promise((r) => setTimeout(r, 25));
+
+    liveMasking = { maskInputs: false, maskAllText: false };
+    email.value = 'visible@example.com';
+    email.dispatchEvent(new Event('input', { bubbles: true }));
+    await new Promise((r) => setTimeout(r, 25));
+    stop();
+
+    expect(steps.filter((s) => s.type === 'input').map((s) => s.value)).toEqual(['[masked]', 'visible@example.com']);
+  });
 });
 
 describe('css paths', () => {

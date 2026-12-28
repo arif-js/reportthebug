@@ -66,14 +66,138 @@ export function shortUrl(url: string): string {
   }
 }
 
+export interface GraphqlInfo {
+  operationName?: string;
+  errors: string[];
+}
+
+const GQL_OP_RE = /\b(?:query|mutation|subscription)\s+([A-Za-z_][A-Za-z0-9_]*)/;
+
+function extractOpFromQuery(query: string): string | undefined {
+  const match = GQL_OP_RE.exec(query);
+  return match?.[1];
+}
+
+function isPlainObject(v: unknown): v is Record<string, unknown> {
+  return !!v && typeof v === 'object' && !Array.isArray(v);
+}
+
+function opNameFromPayload(obj: Record<string, unknown>): string | undefined {
+  if (typeof obj.operationName === 'string' && obj.operationName.trim()) return obj.operationName.trim();
+  if (typeof obj.query === 'string') return extractOpFromQuery(obj.query);
+  return undefined;
+}
+
+function formatOpNames(names: string[]): string | undefined {
+  const unique = Array.from(new Set(names.filter(Boolean)));
+  if (!unique.length) return undefined;
+  if (unique.length <= 2) return unique.join(', ');
+  return `${unique.slice(0, 2).join(', ')} (+${unique.length - 2})`;
+}
+
+function readGqlErrors(obj: unknown): { errors: string[]; hasEnvelope: boolean } {
+  if (!isPlainObject(obj)) return { errors: [], hasEnvelope: false };
+  const hasEnvelope = 'data' in obj;
+  if (!Array.isArray(obj.errors) || obj.errors.length === 0) return { errors: [], hasEnvelope };
+  const errors: string[] = [];
+  for (const item of obj.errors) {
+    if (isPlainObject(item) && typeof item.message === 'string' && item.message.trim()) {
+      errors.push(item.message.trim());
+      if (errors.length >= 10) break;
+    }
+  }
+  return { errors, hasEnvelope };
+}
+
+/**
+ * Extracts GraphQL operation name and errors from a network entry when present.
+ * Only treats `{"errors": [...]}` as GraphQL when the request looks like GraphQL,
+ * the URL contains graphql, or the response also has a `data` envelope key.
+ */
+export function getGraphqlInfo(n: NetworkEntry): GraphqlInfo | undefined {
+  let looksGraphql = false;
+  let operationName: string | undefined;
+
+  const reqText = n.requestBody?.text;
+  const reqMime = n.requestBody?.mimeType?.toLowerCase() ?? '';
+  if (reqText) {
+    if (reqMime.includes('application/graphql')) {
+      looksGraphql = true;
+      operationName = extractOpFromQuery(reqText);
+    } else {
+      const trimmed = reqText.trim();
+      if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
+        try {
+          const parsed: unknown = JSON.parse(trimmed);
+          if (isPlainObject(parsed) && typeof parsed.query === 'string') {
+            looksGraphql = true;
+            operationName = opNameFromPayload(parsed);
+          } else if (Array.isArray(parsed)) {
+            const ops = parsed.filter((item): item is Record<string, unknown> => isPlainObject(item) && typeof item.query === 'string');
+            if (ops.length > 0) {
+              looksGraphql = true;
+              const names = ops.map((op) => opNameFromPayload(op)).filter((v): v is string => !!v);
+              operationName = formatOpNames(names);
+            }
+          }
+        } catch {
+          // ignore non-JSON request bodies
+        }
+      }
+    }
+  }
+
+  const urlLooksGraphql = /\/graphql\b|graphql/i.test(shortUrl(n.url));
+  let errors: string[] = [];
+  let hasEnvelope = false;
+
+  const resText = n.responseBody?.text;
+  if (resText) {
+    const trimmed = resText.trim();
+    if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
+      try {
+        const parsed: unknown = JSON.parse(trimmed);
+        if (isPlainObject(parsed)) {
+          const read = readGqlErrors(parsed);
+          errors = read.errors;
+          hasEnvelope = read.hasEnvelope;
+        } else if (Array.isArray(parsed)) {
+          for (const item of parsed) {
+            const read = readGqlErrors(item);
+            if (read.hasEnvelope) hasEnvelope = true;
+            for (const msg of read.errors) {
+              if (errors.length < 10) errors.push(msg);
+            }
+          }
+        }
+      } catch {
+        // ignore non-JSON response bodies
+      }
+    }
+  }
+
+  const acceptedErrors = errors.length > 0 && (looksGraphql || urlLooksGraphql || hasEnvelope) ? errors : [];
+  if (!looksGraphql && acceptedErrors.length === 0) return undefined;
+  return { ...(operationName ? { operationName } : {}), errors: acceptedErrors };
+}
+
 export function isFailedRequest(n: NetworkEntry): boolean {
-  return !!n.error || (n.status !== undefined && n.status >= 400);
+  return !!n.error || (n.status !== undefined && n.status >= 400) || (getGraphqlInfo(n)?.errors.length ?? 0) > 0;
 }
 
 export function describeRequest(n: NetworkEntry): string {
-  const outcome = n.error ? `failed (${n.error})` : n.status !== undefined ? `${n.status}` : 'sent';
+  const gql = getGraphqlInfo(n);
+  const op = gql?.operationName ? ` [${gql.operationName}]` : '';
+  const gqlFail = !n.error && (n.status === undefined || n.status < 400) && !!gql && gql.errors.length > 0;
+  const outcome = n.error
+    ? `failed (${n.error})`
+    : gqlFail
+      ? `${n.status ?? 200} (GraphQL error: ${firstLine(gql.errors[0]!, 80)})`
+      : n.status !== undefined
+        ? `${n.status}`
+        : 'sent';
   const time = n.durationMs !== undefined ? ` in ${Math.round(n.durationMs)} ms` : '';
-  return `${n.method} ${shortUrl(n.url)} → ${outcome}${time}`;
+  return `${n.method} ${shortUrl(n.url)}${op} → ${outcome}${time}`;
 }
 
 export function firstLine(text: string, max = 160): string {

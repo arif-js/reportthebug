@@ -7,6 +7,7 @@ import {
   describeRequest,
   describeStep,
   firstLine,
+  getGraphqlInfo,
   isFailedRequest,
   shortUrl,
   type Bundle,
@@ -154,6 +155,8 @@ export interface ReportRequest {
   stepBefore?: string;
   requestBody?: string;
   responseBody?: string;
+  graphqlOperation?: string;
+  graphqlErrors?: string[];
   summary: string;
 }
 
@@ -165,6 +168,7 @@ export function getFailedRequests(bundle: Bundle, opts: { slowMs?: number; inclu
     const slow = !failed && (opts.includeSlow ?? true) && (n.durationMs ?? 0) >= slowMs;
     if (!failed && !slow) continue;
     const step = n.stepId ? bundle.steps.find((s) => s.id === n.stepId) : stepBefore(bundle, n.t);
+    const gql = getGraphqlInfo(n);
     out.push({
       id: n.id,
       at: n.t,
@@ -178,6 +182,8 @@ export function getFailedRequests(bundle: Bundle, opts: { slowMs?: number; inclu
       ...(step ? { stepBefore: describeStep(step) } : {}),
       ...(n.requestBody?.text ? { requestBody: n.requestBody.text.slice(0, 2000) } : {}),
       ...(n.responseBody?.text ? { responseBody: n.responseBody.text.slice(0, 2000) } : {}),
+      ...(gql?.operationName ? { graphqlOperation: gql.operationName } : {}),
+      ...(gql?.errors.length ? { graphqlErrors: gql.errors } : {}),
       summary: describeRequest(n),
     });
   }
@@ -249,18 +255,28 @@ export function findSuspects(bundle: Bundle): Suspect[] {
   });
 
   for (const n of failed) {
+    const gql = getGraphqlInfo(n);
+    const gqlFail = !n.error && (n.status === undefined || n.status < 400) && !!gql && gql.errors.length > 0;
+    const op = gql?.operationName ? ` [${gql.operationName}]` : '';
     const gap = firstError ? firstError.t - (n.endT ?? n.t) : undefined;
     // Calls made by the app's own code (fetch, XHR) explain errors far more often than a missing
     // image or script, so only they get the "right before the first error" bonus.
     const fromCode = n.type === 'fetch' || n.type === 'xhr' || n.type === 'document';
     const before = fromCode && gap !== undefined && gap >= -50 && gap <= 5000;
-    const server = n.status !== undefined && n.status >= 500;
+    const server = (n.status !== undefined && n.status >= 500) || gqlFail;
     const base = (n.error ? 72 : server ? 75 : n.status === 404 ? 62 : 58) - (fromCode ? 0 : 15);
-    const what = n.error ? `never got a response (${n.error})` : `answered ${n.status}${n.statusText ? ` ${n.statusText}` : ''}`;
-    const body = n.responseBody?.text ? ` The response said: ${firstLine(n.responseBody.text, 100)}` : '';
+    const what = n.error
+      ? `never got a response (${n.error})`
+      : gqlFail
+        ? `answered ${n.status ?? 200} with GraphQL error "${firstLine(gql.errors[0]!, 100)}"`
+        : `answered ${n.status}${n.statusText ? ` ${n.statusText}` : ''}`;
+    const body = !gqlFail && n.responseBody?.text ? ` The response said: ${firstLine(n.responseBody.text, 100)}` : '';
+    const title = gqlFail
+      ? `${n.method} ${shortUrl(n.url)}${op} returned GraphQL error`
+      : `${n.method} ${shortUrl(n.url)}${op} ${n.error ? 'failed' : `returned ${n.status}`}`;
     push({
       kind: 'failed-request',
-      title: `${n.method} ${shortUrl(n.url)} ${n.error ? 'failed' : `returned ${n.status}`}`,
+      title,
       reason: `The request ${what}${before ? `, ${Math.max(0, Math.round(gap!))} ms before the first error, so the error likely comes from this response` : ''}. ${server || n.error ? 'This points to the backend or the network.' : 'This points to how the frontend calls the API.'}${body}`,
       score: before ? 90 : base,
       at: n.t,
@@ -314,7 +330,7 @@ function findSuspectsLite(bundle: Bundle): ReportSummary['likelyArea'] {
   const errors = errorsOf(bundle);
   const firstError = errors.find((e) => e.source !== 'console') ?? errors[0];
   const failed = bundle.network.filter(isFailedRequest);
-  const serverFailure = failed.find((n) => n.error || (n.status ?? 0) >= 500);
+  const serverFailure = failed.find((n) => n.error || (n.status ?? 0) >= 500 || (getGraphqlInfo(n)?.errors.length ?? 0) > 0);
   if (serverFailure && (!firstError || Math.abs(firstError.t - (serverFailure.endT ?? serverFailure.t)) <= 5000)) return 'backend';
   if (firstError) return 'frontend';
   if (failed.length) return 'frontend';

@@ -32,7 +32,7 @@ export { installStepCapture, type StepCaptureOptions } from './steps.js';
 export { DOM_EVENT, startDomRecording, trimDomEvents, type DomCaptureOptions, type DomRecording } from './dom.js';
 export { checkLayout, installLayoutShiftCapture } from './layout.js';
 export { collectEnvironment, parseUserAgent } from './environment.js';
-export { buildTimeline, describeRequest, describeStep, firstLine, isFailedRequest, shortUrl, type TimelineItem, type TimelineKind } from './timeline.js';
+export { buildTimeline, describeRequest, describeStep, firstLine, getGraphqlInfo, isFailedRequest, shortUrl, type GraphqlInfo, type TimelineItem, type TimelineKind } from './timeline.js';
 export { SCAN_RULES, applyRedaction, defaultRedactionRules, maskBundle, scanBundle, type ScanOptions, type ScanRule } from './redact.js';
 export { assembleBundle, type AssembleOptions } from './assemble.js';
 export {

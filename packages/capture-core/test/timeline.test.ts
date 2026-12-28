@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { assembleBundle, buildTimeline, type CapturedEvent } from '../src/index.js';
+import { assembleBundle, buildTimeline, describeRequest, getGraphqlInfo, isFailedRequest, type CapturedEvent, type NetworkEntry } from '../src/index.js';
 import { ENV, GENERATOR, log, request, step } from './helpers.js';
 
 describe('test 6: timeline merge orders video, replay, logs and requests by the shared clock', () => {
@@ -35,5 +35,83 @@ describe('test 6: timeline merge orders video, replay, logs and requests by the 
     const bundle = assembleBundle({ kind: 'report', events: [request(t, 'n1', 'http://x/a'), step(t, 's1'), log(t, 'hi')], environment: ENV, generator: GENERATOR });
     expect(buildTimeline(bundle).map((i) => i.kind)).toEqual(['step', 'network', 'console']);
     expect(bundle.network[0]!.stepId).toBe('s1');
+  });
+});
+
+describe('GraphQL error detection', () => {
+  const baseNet = (overrides: Partial<NetworkEntry>): NetworkEntry => ({
+    id: 'g1',
+    t: 1000,
+    type: 'fetch',
+    method: 'POST',
+    url: 'https://api.example.com/graphql',
+    status: 200,
+    durationMs: 40,
+    requestHeaders: { 'content-type': 'application/json' },
+    responseHeaders: { 'content-type': 'application/json' },
+    ...overrides,
+  });
+
+  it('flags HTTP 200 GraphQL responses with errors and includes explicit operationName', () => {
+    const entry = baseNet({
+      requestBody: { kind: 'json', mimeType: 'application/json', text: JSON.stringify({ operationName: 'CreateOrder', query: 'mutation CreateOrder { createOrder { id } }' }) },
+      responseBody: { kind: 'json', mimeType: 'application/json', text: JSON.stringify({ data: null, errors: [{ message: 'Out of stock' }] }) },
+    });
+    expect(getGraphqlInfo(entry)).toEqual({ operationName: 'CreateOrder', errors: ['Out of stock'] });
+    expect(isFailedRequest(entry)).toBe(true);
+    expect(describeRequest(entry)).toBe('POST /graphql [CreateOrder] → 200 (GraphQL error: Out of stock) in 40 ms');
+  });
+
+  it('extracts operationName from query text when not provided separately', () => {
+    const entry = baseNet({
+      requestBody: { kind: 'json', mimeType: 'application/json', text: JSON.stringify({ query: 'mutation CheckoutCart($id: ID!) { checkout(id: $id) { ok } }' }) },
+      responseBody: { kind: 'json', mimeType: 'application/json', text: JSON.stringify({ data: { checkout: null }, errors: [{ message: 'Card declined' }] }) },
+    });
+    expect(getGraphqlInfo(entry)).toEqual({ operationName: 'CheckoutCart', errors: ['Card declined'] });
+    expect(isFailedRequest(entry)).toBe(true);
+  });
+
+  it('handles batched GraphQL arrays', () => {
+    const entry = baseNet({
+      requestBody: {
+        kind: 'json',
+        mimeType: 'application/json',
+        text: JSON.stringify([
+          { operationName: 'GetUser', query: 'query GetUser { me { id } }' },
+          { query: 'query GetOrders { orders { id } }' },
+          { query: 'query GetCart { cart { id } }' },
+        ]),
+      },
+      responseBody: {
+        kind: 'json',
+        mimeType: 'application/json',
+        text: JSON.stringify([
+          { data: { me: { id: '1' } } },
+          { data: null, errors: [{ message: 'Orders timeout' }] },
+        ]),
+      },
+    });
+    expect(getGraphqlInfo(entry)).toEqual({ operationName: 'GetUser, GetOrders (+1)', errors: ['Orders timeout'] });
+    expect(isFailedRequest(entry)).toBe(true);
+  });
+
+  it('keeps successful GraphQL responses as not failed while extracting operationName', () => {
+    const entry = baseNet({
+      requestBody: { kind: 'json', mimeType: 'application/json', text: JSON.stringify({ operationName: 'Ping', query: 'query Ping { ping }' }) },
+      responseBody: { kind: 'json', mimeType: 'application/json', text: JSON.stringify({ data: { ok: true } }) },
+    });
+    expect(getGraphqlInfo(entry)).toEqual({ operationName: 'Ping', errors: [] });
+    expect(isFailedRequest(entry)).toBe(false);
+    expect(describeRequest(entry)).toBe('POST /graphql [Ping] → 200 in 40 ms');
+  });
+
+  it('does not falsely flag ordinary REST HTTP 200 responses with an errors array', () => {
+    const entry = baseNet({
+      url: 'https://api.example.com/api/validate',
+      requestBody: { kind: 'json', mimeType: 'application/json', text: JSON.stringify({ email: 'test@example.com' }) },
+      responseBody: { kind: 'json', mimeType: 'application/json', text: JSON.stringify({ errors: ['bad'] }) },
+    });
+    expect(getGraphqlInfo(entry)).toBeUndefined();
+    expect(isFailedRequest(entry)).toBe(false);
   });
 });

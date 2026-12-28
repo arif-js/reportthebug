@@ -4,7 +4,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { encodeBundleInline, encodeBundleZip } from 'reportthebug-capture-core';
-import { EMBED_ID, findSuspects, getErrors, getFailedRequests, getTimeline, loadReport, mapFrames, parseStack, summarize } from '../src/index.js';
+import { EMBED_ID, findSuspects, getErrors, getFailedRequests, getTimeline, likelyArea, loadReport, mapFrames, parseStack, summarize, toMarkdown } from '../src/index.js';
 import { knownReport } from './fixture.js';
 
 describe('report analysis', () => {
@@ -103,5 +103,45 @@ describe('suspect ranking with page resources', () => {
       generator: { name: 't', version: '0' },
     });
     expect(findSuspects(bundle)[0]).toMatchObject({ kind: 'failed-request', title: 'GET /api/orders returned 500' });
+  });
+
+  it('reports HTTP 200 GraphQL errors in getFailedRequests, findSuspects, likelyArea, and Markdown', async () => {
+    const { assembleBundle } = await import('reportthebug-capture-core');
+    const T = 1_766_534_400_000;
+    const bundle = assembleBundle({
+      kind: 'report',
+      events: [
+        {
+          kind: 'network',
+          t: T + 10,
+          data: {
+            id: 'gql1',
+            t: T + 10,
+            endT: T + 45,
+            durationMs: 35,
+            type: 'fetch',
+            method: 'POST',
+            url: 'https://shop.example.com/graphql',
+            status: 200,
+            requestHeaders: { 'content-type': 'application/json' },
+            responseHeaders: { 'content-type': 'application/json' },
+            requestBody: { kind: 'json', mimeType: 'application/json', text: JSON.stringify({ operationName: 'CreateOrder', query: 'mutation CreateOrder { createOrder { id } }' }) },
+            responseBody: { kind: 'json', mimeType: 'application/json', text: JSON.stringify({ data: null, errors: [{ message: 'Out of stock' }] }) },
+          },
+        },
+      ],
+      environment: knownReport().environment,
+      generator: { name: 't', version: '0' },
+    });
+    const failed = getFailedRequests(bundle);
+    expect(failed).toHaveLength(1);
+    expect(failed[0]).toMatchObject({ graphqlOperation: 'CreateOrder', graphqlErrors: ['Out of stock'], why: 'failed' });
+    const suspects = findSuspects(bundle);
+    expect(suspects[0]).toMatchObject({ kind: 'failed-request', title: 'POST /graphql [CreateOrder] returned GraphQL error' });
+    expect(suspects[0]!.reason).toContain('Out of stock');
+    expect(likelyArea(bundle)).toBe('backend');
+    const md = toMarkdown(bundle);
+    expect(md).toContain('POST /graphql [CreateOrder]');
+    expect(md).toContain('200 (GraphQL error)');
   });
 });

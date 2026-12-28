@@ -14,6 +14,8 @@ export interface ConsoleCaptureOptions {
   repeatWindowMs?: number;
   /** Levels to capture. Default all. */
   levels?: ConsoleLevel[];
+  /** Capture a synthetic stack trace for console.error and console.assert when no Error was passed. Default true. */
+  captureErrorStacks?: boolean;
   clock?: () => number;
 }
 
@@ -130,6 +132,22 @@ export function groupConsole(
 
 type ConsoleMethod = (...args: unknown[]) => void;
 
+/** Captures a caller stack trace with internal wrapper frames removed. */
+export function captureSyntheticStack(label: string): string | undefined {
+  const raw = new Error(label).stack;
+  if (!raw) return undefined;
+  const lines = raw.split('\n');
+  const first = lines[0] ?? '';
+  const hasHeader = first.length > 0 && !/^\s*at\s/.test(first) && !first.includes('@');
+  const header = hasHeader ? first : undefined;
+  const frames = hasHeader ? lines.slice(1) : lines;
+  let start = 0;
+  while (start < frames.length && /captureSyntheticStack|patchedConsole/.test(frames[start]!)) start++;
+  const kept = frames.slice(start).filter((l) => l.trim().length > 0);
+  if (!kept.length) return undefined;
+  return header ? [header, ...kept].join('\n') : kept.join('\n');
+}
+
 /**
  * Patches console methods and listens for uncaught errors. Returns a function that undoes it.
  * Original console methods still run, so the page's DevTools output is unchanged.
@@ -138,6 +156,7 @@ export function installConsoleCapture(win: Window & typeof globalThis, emit: Eve
   const maxLen = opts.maxMessageLength ?? 10_000;
   const repeatWindow = opts.repeatWindowMs ?? 5000;
   const levels = new Set(opts.levels ?? LEVELS);
+  const captureErrorStacks = opts.captureErrorStacks ?? true;
   const clock = opts.clock ?? (() => now(win.performance));
   const consoleObj = win.console as unknown as Record<string, ConsoleMethod>;
   const originals = new Map<string, ConsoleMethod>();
@@ -176,21 +195,34 @@ export function installConsoleCapture(win: Window & typeof globalThis, emit: Eve
     emit({ kind: 'console', t, data: entry });
   };
 
+  let inAssert = false;
   for (const level of [...LEVELS, 'trace', 'assert'] as const) {
     const original = consoleObj[level];
     if (typeof original !== 'function') continue;
     originals.set(level, original);
     const patched: ConsoleMethod = function patchedConsole(this: unknown, ...args: unknown[]) {
+      if (inAssert) return original.apply(this, args);
       try {
         if (level === 'assert') {
           if (!args[0]) {
-            record({ level: 'error', source: 'console', message: `Assertion failed: ${formatConsoleArgs(args.slice(1))}` });
+            const message = `Assertion failed: ${formatConsoleArgs(args.slice(1))}`;
+            const stack = captureErrorStacks ? captureSyntheticStack(message) : undefined;
+            record({ level: 'error', source: 'console', message, ...(stack ? { stack } : {}) });
+            inAssert = true;
+            try {
+              return original.apply(this, args);
+            } finally {
+              inAssert = false;
+            }
           }
         } else if (level === 'trace') {
           record({ level: 'debug', source: 'console', message: formatConsoleArgs(args), stack: new Error('trace').stack });
         } else {
           const errorArg = args.find((a) => a instanceof Error);
-          record({ level, source: 'console', message: formatConsoleArgs(args), ...(errorArg ? { stack: stackOf(errorArg) } : {}) });
+          const message = formatConsoleArgs(args);
+          const existingStack = errorArg ? stackOf(errorArg) : undefined;
+          const stack = existingStack ?? (level === 'error' && captureErrorStacks ? captureSyntheticStack(message) : undefined);
+          record({ level, source: 'console', message, ...(stack ? { stack } : {}) });
         }
       } catch {
         // Capture must never break the page.

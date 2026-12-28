@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { assembleBundle, type CapturedEvent } from 'reportthebug-capture-core';
+import { scrubEarlyEvent } from '../src/lib/early-steps.js';
 import { finalizeBundle } from '../src/lib/finalize.js';
 import { refineOs } from '../src/lib/platform.js';
 import { restrictedReason } from '../src/lib/restricted.js';
@@ -70,5 +71,57 @@ describe('system version', () => {
     expect(refineOs({ name: 'macOS', version: '10.15.7' }, {}).version).toBe('10.15.7');
     expect(refineOs({ name: 'Windows', version: '10 or 11' }, { platform: 'Windows', platformVersion: '0.3.0' }).version).toBe('10 or 11');
     expect(refineOs({ name: 'Windows', version: '10 or 11' }, { platform: 'macOS', platformVersion: '27.2.1' }).version).toBe('10 or 11');
+  });
+});
+
+describe('scrubEarlyEvent', () => {
+  const stepEvent = (overrides: Record<string, unknown> = {}): CapturedEvent => ({
+    kind: 'step',
+    t: 1,
+    data: {
+      id: 's1',
+      t: 1,
+      type: 'select',
+      url: 'https://example.com/',
+      value: 'Secret Plan',
+      target: {
+        tag: 'select',
+        text: 'Secret Plan',
+        locators: [
+          { kind: 'testid', value: 'plan-select' },
+          { kind: 'label', value: 'Billing plan' },
+          { kind: 'placeholder', value: 'Choose plan' },
+          { kind: 'text', value: 'Secret Plan' },
+          { kind: 'role', value: 'combobox', name: 'Billing plan' },
+        ],
+      },
+      ...overrides,
+    },
+  }) as CapturedEvent;
+
+  it('masks target text, text-like locators, and select value when maskAllText is true', () => {
+    const out = scrubEarlyEvent(stepEvent(), { maskInputs: true, maskAllText: true });
+    expect(out.kind).toBe('step');
+    if (out.kind !== 'step') return;
+    expect(out.data.value).toBe('[masked]');
+    expect(out.data.masked).toBe(true);
+    expect(out.data.target?.text).toBe('[masked]');
+    expect(out.data.target?.locators).toEqual([
+      { kind: 'testid', value: 'plan-select' },
+      { kind: 'label', value: '[masked]' },
+      { kind: 'placeholder', value: '[masked]' },
+      { kind: 'text', value: '[masked]' },
+      { kind: 'role', value: 'combobox', name: '[masked]' },
+    ]);
+  });
+
+  it('keeps unmasked labels when maskAllText is false and still masks input values when maskInputs is true', () => {
+    const select = scrubEarlyEvent(stepEvent(), { maskInputs: true, maskAllText: false });
+    expect(select.kind === 'step' && select.data.value).toBe('Secret Plan');
+    expect(select.kind === 'step' && select.data.target?.text).toBe('Secret Plan');
+
+    const input = scrubEarlyEvent(stepEvent({ type: 'input', value: 'typed value', masked: false }), { maskInputs: true, maskAllText: false });
+    expect(input.kind === 'step' && input.data.value).toBe('[masked]');
+    expect(input.kind === 'step' && input.data.masked).toBe(true);
   });
 });

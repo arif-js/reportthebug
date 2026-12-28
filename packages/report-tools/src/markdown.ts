@@ -1,5 +1,5 @@
 /** Markdown summary of a report and a ready issue draft (never posted from here). */
-import { describeRequest, firstLine, isFailedRequest, shortUrl, type Bundle } from 'reportthebug-capture-core';
+import { describeRequest, firstLine, getGraphqlInfo, isFailedRequest, shortUrl, type Bundle } from 'reportthebug-capture-core';
 import { findSuspects, summarize } from './analyze.js';
 import { parseStack } from './stack.js';
 
@@ -73,7 +73,10 @@ export function toMarkdown(bundle: Bundle, opts: MarkdownOptions = {}): string {
     lines.push('### Failed requests', '');
     lines.push('| Request | Result | Time |', '| --- | --- | --- |');
     for (const n of failed) {
-      lines.push(`| ${code(`${n.method} ${shortUrl(n.url)}`)} | ${mdEscape(n.error ?? String(n.status))} | ${n.durationMs !== undefined ? `${Math.round(n.durationMs)} ms` : ''} |`);
+      const gql = getGraphqlInfo(n);
+      const op = gql?.operationName ? ` [${gql.operationName}]` : '';
+      const result = n.error ?? ((n.status === undefined || n.status < 400) && gql?.errors.length ? `${n.status ?? 200} (GraphQL error)` : String(n.status));
+      lines.push(`| ${code(`${n.method} ${shortUrl(n.url)}${op}`)} | ${mdEscape(result)} | ${n.durationMs !== undefined ? `${Math.round(n.durationMs)} ms` : ''} |`);
     }
     lines.push('');
   }

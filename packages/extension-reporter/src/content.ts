@@ -8,14 +8,17 @@ import {
   ChunkedBuffer,
   checkLayout,
   collectEnvironment,
+  installStepCapture,
   listenBridge,
   now,
   startCapture,
   type CapturedEvent,
   type Chunk,
   type ChunkStore,
+  type DomRecording,
   type NotCaptured,
 } from 'reportthebug-capture-core';
+import { scrubEarlyEvent } from './lib/early-steps.js';
 import type { PageSnapshot, ToContent } from './lib/messages.js';
 import { loadSettings, maskingFor } from './lib/settings.js';
 
@@ -62,29 +65,45 @@ function notCapturedOnPage(): NotCaptured[] {
   return out;
 }
 
-async function main(): Promise<void> {
+function main(): void {
   if (window.__reportthebugContent || window !== window.top) return;
   window.__reportthebugContent = true;
 
+  // Start with safe masking defaults before settings load so early clicks and typing are kept without leaking values.
+  let currentMasking = { maskInputs: true, maskAllText: false };
+  let dom: DomRecording | undefined;
   const early: CapturedEvent[] = [];
   const state: { buffer?: ChunkedBuffer } = {};
   const push = (e: CapturedEvent) => (state.buffer ? state.buffer.push(e) : early.push(e));
-  // Listen at once, so requests made while settings load are kept.
+
   listenBridge(window, push);
+  installStepCapture(document, push, { getMasking: () => currentMasking, nodeIdOf: (el) => dom?.nodeIdOf(el) });
 
-  const settings = await loadSettings();
-  const buffer = new ChunkedBuffer({ sessionKey: 'tab', store: new WorkerChunkStore(), windowMs: (settings.bufferMinutes * 60 + 35) * 1000, flushEveryMs: 2000 });
-  for (const e of early.splice(0)) buffer.push(e);
-  state.buffer = buffer;
+  const ready = (async () => {
+    const settings = await loadSettings();
+    currentMasking = maskingFor(settings, location.href);
+    const buffer = new ChunkedBuffer({ sessionKey: 'tab', store: new WorkerChunkStore(), windowMs: (settings.bufferMinutes * 60 + 35) * 1000, flushEveryMs: 2000 });
+    for (const e of early.splice(0)) buffer.push(scrubEarlyEvent(e, currentMasking));
+    state.buffer = buffer;
 
-  const masking = maskingFor(settings, location.href);
-  const start = () => startCapture(window as Window & typeof globalThis, push, { masking, console: false, network: false, layoutShifts: false, dom: { checkoutEveryNms: 30_000 } });
-  if (document.documentElement) start();
-  else document.addEventListener('readystatechange', start, { once: true });
+    const startDom = () => {
+      const handle = startCapture(window as Window & typeof globalThis, push, {
+        masking: currentMasking,
+        console: false,
+        network: false,
+        steps: false,
+        layoutShifts: false,
+        dom: { checkoutEveryNms: 30_000 },
+      });
+      dom = handle.dom;
+    };
+    if (document.documentElement) startDom();
+    else document.addEventListener('readystatechange', startDom, { once: true });
+  })();
 
-  window.addEventListener('pagehide', () => void buffer.flush());
+  window.addEventListener('pagehide', () => void state.buffer?.flush());
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') void buffer.flush();
+    if (document.visibilityState === 'hidden') void state.buffer?.flush();
   });
 
   chrome.runtime.onMessage.addListener((message: ToContent, _sender, sendResponse) => {
@@ -93,22 +112,24 @@ async function main(): Promise<void> {
       return false;
     }
     if (message.type === 'bc:flush') {
-      void buffer.flush().then(() => sendResponse({ ok: true }));
+      void ready.then(() => state.buffer?.flush()).then(() => sendResponse({ ok: true }));
       return true;
     }
     if (message.type === 'bc:snapshot') {
-      const snapshot: PageSnapshot = {
-        now: now(),
-        timeOrigin: performance.timeOrigin,
-        environment: collectEnvironment(window),
-        layoutIssues: checkLayout(document),
-        notCaptured: notCapturedOnPage(),
-      };
-      sendResponse(snapshot);
-      return false;
+      void ready.then(() => {
+        const snapshot: PageSnapshot = {
+          now: now(),
+          timeOrigin: performance.timeOrigin,
+          environment: collectEnvironment(window),
+          layoutIssues: checkLayout(document),
+          notCaptured: notCapturedOnPage(),
+        };
+        sendResponse(snapshot);
+      });
+      return true;
     }
     return false;
   });
 }
 
-void main();
+main();
