@@ -2,7 +2,7 @@
  * GitHub client (REST API) that runs with the user's own token.
  * Works with github.com and with GitHub Enterprise Server through apiBase.
  */
-import { z } from 'zod';
+import * as z from 'zod/mini';
 import { IntegrationError } from './errors.js';
 import { guardedFrom, type ClientOptions, type FetchLike } from './guard.js';
 import { byteLength, fitBody, formatMb, readBody, send, unexpected } from './http.js';
@@ -67,27 +67,27 @@ const RepoSchema = z.object({
   full_name: z.string(),
   private: z.boolean(),
   html_url: z.string(),
-  has_issues: z.boolean().optional(),
-  permissions: z.object({ push: z.boolean().optional() }).partial().optional(),
+  has_issues: z.optional(z.boolean()),
+  permissions: z.optional(z.object({ push: z.optional(z.boolean()) })),
 });
 
 const IssueSchema = z.object({
-  number: z.number().int().positive(),
+  number: z.int().check(z.positive()),
   html_url: z.string(),
   url: z.string(),
 });
 
 const GistSchema = z.object({
-  id: z.string().min(1),
+  id: z.string().check(z.minLength(1)),
   html_url: z.string(),
-  files: z.record(z.string(), z.object({ raw_url: z.string().optional() }).nullable()),
+  files: z.record(z.string(), z.nullable(z.object({ raw_url: z.optional(z.string()) }))),
 });
 
 const ErrorBodySchema = z.object({
-  message: z.string().optional(),
-  errors: z
-    .array(z.union([z.string(), z.object({ message: z.string().optional(), field: z.string().optional(), code: z.string().optional() }).loose()]))
-    .optional(),
+  message: z.optional(z.string()),
+  errors: z.optional(
+    z.array(z.union([z.string(), z.looseObject({ message: z.optional(z.string()), field: z.optional(z.string()), code: z.optional(z.string()) })])),
+  ),
 });
 
 const NAME = /^[A-Za-z0-9_.-]+$/;
@@ -176,7 +176,7 @@ function githubError(res: Response, body: unknown): IntegrationError {
   return new IntegrationError({ service: 'github', status, message });
 }
 
-async function request<T>(ctx: Ctx, method: string, path: string, schema: z.ZodType<T>, body?: unknown): Promise<T> {
+async function request<T>(ctx: Ctx, method: string, path: string, schema: z.ZodMiniType<T>, body?: unknown): Promise<T> {
   const headers: Record<string, string> = {
     Accept: 'application/vnd.github+json',
     'X-GitHub-Api-Version': GITHUB_API_VERSION,
@@ -271,11 +271,30 @@ export async function createSecretGist(opts: CreateSecretGistOptions): Promise<C
   return { id: gist.id, htmlUrl: gist.html_url, rawUrl };
 }
 
+/** Deletes a secret gist by id. A 404 is treated as already deleted. */
+export async function deleteSecretGist(opts: GitHubOptions & { gistId: string }): Promise<void> {
+  const id = opts.gistId?.trim() ?? '';
+  if (!id) throw new IntegrationError({ service: 'github', status: 400, message: 'No gist id was given to delete.' });
+  const ctx = context(opts);
+  const headers: Record<string, string> = {
+    Accept: 'application/vnd.github+json',
+    'X-GitHub-Api-Version': GITHUB_API_VERSION,
+    Authorization: `Bearer ${ctx.token}`,
+  };
+  const init: RequestInit = { method: 'DELETE', headers };
+  if (ctx.signal) init.signal = ctx.signal;
+  const res = await send(ctx.fetch, 'github', `${ctx.base}/gists/${encodeURIComponent(id)}`, init);
+  if (res.ok || res.status === 404) return;
+  throw githubError(res, await readBody(res));
+}
+
 export interface SendReportToGitHubOptions extends GitHubRepoOptions {
   issue: { title: string; body: string; labels?: string[] };
   report?: { filename: string; html: string };
   /** "gist" puts the report in a secret gist and links it. "none" tells readers the reporter attaches the file. */
   attachAs: 'gist' | 'none';
+  /** Reuse a gist that was already created on an earlier attempt instead of uploading a duplicate. */
+  existingGist?: CreatedGist;
 }
 
 function gistFooter(name: string, gist: CreatedGist): string {
@@ -293,12 +312,12 @@ function attachedFooter(name?: string): string {
 
 /**
  * Sends a report to GitHub as an issue.
- * With attachAs "gist" the secret gist is made first, then the issue links it.
+ * With attachAs "gist" the secret gist is made first (unless existingGist is passed), then the issue links it.
  */
 export async function sendReportToGitHub(opts: SendReportToGitHubOptions): Promise<GitHubSendResult> {
-  const { issue, report, attachAs } = opts;
+  const { issue, report, attachAs, existingGist } = opts;
   repoPath(opts.owner, opts.repo);
-  if (attachAs === 'gist') {
+  if (attachAs === 'gist' && !existingGist) {
     if (!report) throw new IntegrationError({ service: 'github', status: 400, message: 'Sending with a gist needs the report file, and none was given.' });
     checkGistSize(report.html);
   }
@@ -311,8 +330,8 @@ export async function sendReportToGitHub(opts: SendReportToGitHubOptions): Promi
     return { issueUrl: created.url, issueNumber: created.number, labelsDropped: created.labelsDropped };
   }
 
-  const name = gistFileName(report!.filename);
-  const gist = await createSecretGist({ ...base, filename: name, content: report!.html, description: `reportthebug report: ${cleanTitle(issue.title)}` });
+  const name = gistFileName(report?.filename ?? 'reportthebug-report.html');
+  const gist = existingGist ?? (await createSecretGist({ ...base, filename: name, content: report!.html, description: `reportthebug report: ${cleanTitle(issue.title)}` }));
   const body = fitBody(issue.body, gistFooter(name, gist), GITHUB_BODY_LIMIT);
   try {
     const created = await createGitHubIssue({ ...base, title: issue.title, body, labels });
@@ -323,7 +342,7 @@ export async function sendReportToGitHub(opts: SendReportToGitHubOptions): Promi
       service: 'github',
       status: err.status,
       message: `${err.message} The secret gist with the report was already made: ${gist.htmlUrl}. Delete it if you do not need it.`,
-      details: { ...err.details, gistUrl: gist.htmlUrl, gistId: gist.id },
+      details: { ...err.details, gistUrl: gist.htmlUrl, gistId: gist.id, gistRawUrl: gist.rawUrl },
       cause: err,
     });
   }

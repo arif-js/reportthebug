@@ -2,7 +2,7 @@ import { StrictMode, useEffect, useState, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { GIST_WARNING, parseGitHubRepo, verifyGitHub, verifyLinear } from '@reportthebug/integrations';
 import { AppShell, Button, Input, Notice, Section, SettingRow, Switch, followSystemTheme } from '@reportthebug/ui-kit';
-import { DEFAULT_SETTINGS, loadSettings, saveSettings, type Settings } from '../lib/settings.js';
+import { DEFAULT_SETTINGS, loadSettings, originOf, saveSettings, type Settings } from '../lib/settings.js';
 
 type Check = { tone: 'good' | 'bad' | 'neutral'; text: string } | undefined;
 
@@ -30,10 +30,15 @@ function Options(): ReactNode {
   const [lin, setLin] = useState<Check>();
   const [teams, setTeams] = useState<Array<{ id: string; key: string; name: string }>>([]);
   const [siteInput, setSiteInput] = useState('');
+  const [routeSite, setRouteSite] = useState('');
+  const [routeRepo, setRouteRepo] = useState('');
+  const [routeTeamId, setRouteTeamId] = useState('');
+  const [routeError, setRouteError] = useState<string>();
 
   useEffect(() => {
     void loadSettings().then((v) => {
       setS(v);
+      setTeams(v.linear.teams);
       setLoaded(true);
     });
   }, []);
@@ -57,6 +62,7 @@ function Options(): ReactNode {
     try {
       const info = await verifyLinear({ apiKey: s.linear.apiKey, endpoint: s.linear.endpoint, offline: () => s.offline });
       setTeams(info.teams);
+      await update({ linear: { ...s.linear, teams: info.teams } });
       setLin({ tone: 'good', text: `Connected as ${info.viewer.name}. Pick a team below.` });
     } catch (err) {
       setLin({ tone: 'bad', text: err instanceof Error ? err.message : String(err) });
@@ -183,6 +189,77 @@ function Options(): ReactNode {
             ) : s.linear.teamName ? (
               <p className="text-sm">Team: {s.linear.teamName}</p>
             ) : null}
+          </div>
+        </Section>
+
+        <Section title="Routes per site" description="Use a specific GitHub repo or Linear team when reporting bugs on a site." testId="site-routes">
+          <div className="space-y-2">
+            <div className="grid gap-2 sm:grid-cols-2">
+              <Input aria-label="Route site" placeholder="Example: https://admin.example.com" value={routeSite} onChange={(e) => setRouteSite(e.target.value)} />
+              <Input aria-label="Repository override" placeholder="Example: owner/repo (optional)" value={routeRepo} onChange={(e) => setRouteRepo(e.target.value)} />
+            </div>
+            {teams.length ? (
+              <select
+                aria-label="Route Linear team"
+                className="w-full rounded-md border border-slate-300 bg-white p-2 text-sm dark:border-slate-700 dark:bg-slate-900"
+                value={routeTeamId}
+                onChange={(e) => setRouteTeamId(e.target.value)}
+              >
+                <option value="">Use default Linear team</option>
+                {teams.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.name} ({t.key})
+                  </option>
+                ))}
+              </select>
+            ) : null}
+            <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                onClick={() => {
+                  const origin = originOf(routeSite.trim());
+                  if (!origin) return setRouteError('Enter a valid http or https site URL.');
+                  const repoTrimmed = routeRepo.trim();
+                  if (repoTrimmed && !parseGitHubRepo(repoTrimmed)) return setRouteError('Write the GitHub repository as owner/name.');
+                  if (!repoTrimmed && !routeTeamId) return setRouteError('Choose a GitHub repository or a Linear team.');
+                  const team = teams.find((t) => t.id === routeTeamId);
+                  const entry = {
+                    site: origin,
+                    githubRepo: repoTrimmed,
+                    linearTeamId: routeTeamId,
+                    linearTeamName: team ? `${team.name} (${team.key})` : '',
+                  };
+                  const next = [...s.siteRoutes.filter((r) => originOf(r.site) !== origin && r.site !== origin), entry];
+                  void update({ siteRoutes: next });
+                  setRouteSite('');
+                  setRouteRepo('');
+                  setRouteTeamId('');
+                  setRouteError(undefined);
+                }}
+              >
+                Add route
+              </Button>
+              {routeError ? <span className="text-xs text-red-600 dark:text-red-400">{routeError}</span> : null}
+            </div>
+            {s.siteRoutes.length ? (
+              <ul className="mt-2 space-y-1 text-sm">
+                {s.siteRoutes.map((route) => (
+                  <li key={route.site} className="flex items-center justify-between gap-2 rounded border border-slate-200 px-2 py-1.5 dark:border-slate-800">
+                    <div className="min-w-0">
+                      <div className="truncate font-mono text-xs">{route.site}</div>
+                      <div className="text-xs text-slate-500">
+                        {[route.githubRepo ? `GitHub: ${route.githubRepo}` : '', route.linearTeamName ? `Linear: ${route.linearTeamName}` : ''].filter(Boolean).join(' · ')}
+                      </div>
+                    </div>
+                    <Button size="sm" variant="ghost" onClick={() => void update({ siteRoutes: s.siteRoutes.filter((r) => r.site !== route.site) })}>
+                      Remove
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-xs text-slate-500">No site routes yet. Reports use your default GitHub repo and Linear team.</p>
+            )}
           </div>
         </Section>
 

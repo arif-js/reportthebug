@@ -5,6 +5,7 @@ import {
   IntegrationError,
   createGitHubIssue,
   createSecretGist,
+  deleteSecretGist,
   parseGitHubRepo,
   sendReportToGitHub,
   verifyGitHub,
@@ -207,12 +208,51 @@ describe('sendReportToGitHub', () => {
     expect(fake.calls).toHaveLength(0);
   });
 
-  it('when the issue fails after the gist was made, the error names the gist so it can be deleted', async () => {
+  it('when the issue fails after the gist was made, the error names the gist and includes reuse details', async () => {
     const fake = createFakeFetch((call) => (call.url.endsWith('/gists') ? jsonResponse(201, gistJson) : jsonResponse(404, { message: 'Not Found' })));
     const err = await caught(sendReportToGitHub({ token, owner: 'acme', repo: 'shop', issue: { title: 'T', body: 'B', labels: [] }, report, attachAs: 'gist', fetch: fake.fetch }));
     expect(err.status).toBe(404);
     expect(err.message).toContain('https://gist.github.com/abc123');
-    expect(err.details?.gistUrl).toBe('https://gist.github.com/abc123');
+    expect(err.details).toMatchObject({
+      gistId: 'abc123',
+      gistUrl: 'https://gist.github.com/abc123',
+      gistRawUrl: gistJson.files['reportthebug-cart.html'].raw_url,
+    });
+  });
+
+  it('reuses existingGist on retry without uploading a second gist', async () => {
+    const fake = createFakeFetch(() => jsonResponse(201, issueJson(12)));
+    const existingGist = {
+      id: 'abc123',
+      htmlUrl: 'https://gist.github.com/abc123',
+      rawUrl: gistJson.files['reportthebug-cart.html'].raw_url,
+    };
+    const out = await sendReportToGitHub({
+      token,
+      owner: 'acme',
+      repo: 'shop',
+      issue: { title: 'Retry', body: 'Summary', labels: ['bug'] },
+      report,
+      attachAs: 'gist',
+      existingGist,
+      fetch: fake.fetch,
+    });
+    expect(fake.calls).toHaveLength(1);
+    expect(fake.calls[0]?.url).toBe('https://api.github.com/repos/acme/shop/issues');
+    expect((fake.calls[0]?.json as { body: string }).body).toContain(existingGist.htmlUrl);
+    expect(out.gistUrl).toBe(existingGist.htmlUrl);
+    expect(out.gistRawUrl).toBe(existingGist.rawUrl);
+  });
+
+  it('deleteSecretGist sends DELETE and treats 204 and 404 as success', async () => {
+    const okFake = createFakeFetch(() => new Response(null, { status: 204 }));
+    await deleteSecretGist({ token, gistId: 'abc123', fetch: okFake.fetch });
+    expect(okFake.calls[0]?.method).toBe('DELETE');
+    expect(okFake.calls[0]?.url).toBe('https://api.github.com/gists/abc123');
+
+    const goneFake = createFakeFetch(() => jsonResponse(404, { message: 'Not Found' }));
+    await deleteSecretGist({ token, gistId: 'abc123', fetch: goneFake.fetch });
+    expect(goneFake.calls).toHaveLength(1);
   });
 
   it('keeps the report link when a huge summary is cut to fit the body limit', async () => {

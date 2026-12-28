@@ -3,7 +3,7 @@
  * A personal API key is sent as is. An OAuth token is sent as "Bearer TOKEN";
  * pass it with the prefix and it is sent unchanged.
  */
-import { z } from 'zod';
+import * as z from 'zod/mini';
 import { IntegrationError } from './errors.js';
 import { guardedFrom, type ClientOptions, type FetchLike } from './guard.js';
 import { fitBody, readBody, send, toBytes, unexpected } from './http.js';
@@ -45,36 +45,40 @@ export interface LinearSendResult {
 
 const GqlErrorSchema = z.object({
   message: z.string(),
-  extensions: z.object({ type: z.string().optional(), code: z.string().optional(), userPresentableMessage: z.string().optional() }).loose().optional(),
+  extensions: z.optional(
+    z.looseObject({ type: z.optional(z.string()), code: z.optional(z.string()), userPresentableMessage: z.optional(z.string()) }),
+  ),
 });
 
 const GqlEnvelope = z.object({
-  data: z.unknown().optional(),
-  errors: z.array(GqlErrorSchema).optional(),
+  data: z.optional(z.unknown()),
+  errors: z.optional(z.array(GqlErrorSchema)),
 });
 
 const VerifyData = z.object({
-  viewer: z.object({ id: z.string(), name: z.string(), email: z.string().nullish() }),
+  viewer: z.object({ id: z.string(), name: z.string(), email: z.optional(z.nullable(z.string())) }),
   teams: z.object({ nodes: z.array(z.object({ id: z.string(), key: z.string(), name: z.string() })) }),
 });
 
 const UploadData = z.object({
   fileUpload: z.object({
     success: z.boolean(),
-    uploadFile: z
-      .object({
-        uploadUrl: z.string().min(1),
-        assetUrl: z.string().min(1),
-        headers: z.array(z.object({ key: z.string(), value: z.string() })).default([]),
-      })
-      .nullish(),
+    uploadFile: z.optional(
+      z.nullable(
+        z.object({
+          uploadUrl: z.string().check(z.minLength(1)),
+          assetUrl: z.string().check(z.minLength(1)),
+          headers: z._default(z.array(z.object({ key: z.string(), value: z.string() })), []),
+        }),
+      ),
+    ),
   }),
 });
 
 const IssueData = z.object({
   issueCreate: z.object({
     success: z.boolean(),
-    issue: z.object({ id: z.string(), identifier: z.string(), url: z.string() }).nullish(),
+    issue: z.optional(z.nullable(z.object({ id: z.string(), identifier: z.string(), url: z.string() }))),
   }),
 });
 
@@ -124,7 +128,7 @@ function isAuthError(e: z.infer<typeof GqlErrorSchema>): boolean {
   return ext?.code === 'AUTHENTICATION_ERROR' || /authenticat/i.test(ext?.type ?? '');
 }
 
-async function gql<T>(ctx: Ctx, query: string, variables: Record<string, unknown>, schema: z.ZodType<T>): Promise<T> {
+async function gql<T>(ctx: Ctx, query: string, variables: Record<string, unknown>, schema: z.ZodMiniType<T>): Promise<T> {
   const init: RequestInit = {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: ctx.apiKey },

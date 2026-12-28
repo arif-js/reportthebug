@@ -1,13 +1,13 @@
 import { StrictMode, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { SCAN_RULES, defaultRedactionRules, encodeBundleZip, scanBundle, type Bundle, type RedactionFinding } from 'reportthebug-capture-core';
-import { GIST_WARNING, IntegrationError, OfflineModeError, parseGitHubRepo, sendReportToGitHub, sendReportToLinear, verifyGitHub } from '@reportthebug/integrations';
+import { GIST_WARNING, IntegrationError, OfflineModeError, deleteSecretGist, parseGitHubRepo, sendReportToGitHub, sendReportToLinear, verifyGitHub, type CreatedGist } from '@reportthebug/integrations';
 import { draftIssue, findSuspects, summarize, toAiPrompt, toMarkdown } from '@reportthebug/report-tools';
 import { buildReportHtml, reportFileName } from '@reportthebug/report-viewer';
 import { AppShell, Badge, Button, Input, Notice, Section, Textarea, followSystemTheme } from '@reportthebug/ui-kit';
 import { drafts, pruneDrafts, videos, type Draft } from '../lib/idb.js';
 import { finalizeBundle } from '../lib/finalize.js';
-import { loadSettings, type Settings } from '../lib/settings.js';
+import { loadSettings, resolveTargetsForUrl, type Settings } from '../lib/settings.js';
 import { ScreenshotEditor } from './editor.js';
 
 type Result = { tone: 'good' | 'bad' | 'info'; text: string; link?: string } | undefined;
@@ -42,6 +42,10 @@ function Review(): ReactNode {
   const [busy, setBusy] = useState<string>();
   const [repoInfo, setRepoInfo] = useState<{ fullName: string; private: boolean } | { error: string }>();
   const [confirmPublic, setConfirmPublic] = useState(false);
+  const [selectedRepo, setSelectedRepo] = useState('');
+  const [selectedTeamId, setSelectedTeamId] = useState('');
+  const [pendingGist, setPendingGist] = useState<{ gist: CreatedGist; fingerprint: string }>();
+  const [deletingGist, setDeletingGist] = useState(false);
 
   useEffect(() => {
     void (async () => {
@@ -49,16 +53,34 @@ function Review(): ReactNode {
       const [d, s] = await Promise.all([drafts.get(draftId), loadSettings()]);
       setSettings(s);
       setDraft(d ?? null);
-      if (d) setTitle(draftIssue(d.bundle).title);
-      const repo = parseGitHubRepo(s.github.repo);
-      if (d && repo && s.github.token && !s.offline) {
-        verifyGitHub({ token: s.github.token, apiBase: s.github.apiBase, offline: () => s.offline, ...repo }).then(
-          (info) => setRepoInfo({ fullName: info.fullName, private: info.private }),
-          (err: unknown) => setRepoInfo({ error: errorText(err) }),
-        );
+      if (d) {
+        setTitle(draftIssue(d.bundle).title);
+        const targets = resolveTargetsForUrl(s, d.bundle.environment.url);
+        setSelectedRepo(targets.githubRepo);
+        setSelectedTeamId(targets.linearTeamId);
       }
     })();
   }, [draftId]);
+
+  useEffect(() => {
+    setRepoInfo(undefined);
+    setConfirmPublic(false);
+    if (!draft || !settings || settings.offline || !settings.github.token) return;
+    const repo = parseGitHubRepo(selectedRepo);
+    if (!repo) return;
+    let active = true;
+    verifyGitHub({ token: settings.github.token, apiBase: settings.github.apiBase, offline: () => settings.offline, ...repo }).then(
+      (info) => {
+        if (active) setRepoInfo({ fullName: info.fullName, private: info.private });
+      },
+      (err: unknown) => {
+        if (active) setRepoInfo({ error: errorText(err) });
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [selectedRepo, settings, draft]);
 
   const findings = useMemo<RedactionFinding[]>(() => (draft ? scanBundle(draft.bundle) : []), [draft]);
 
@@ -76,10 +98,15 @@ function Review(): ReactNode {
   const suspects = findSuspects(draft.bundle).slice(0, 3);
   const screenshot = draft.bundle.screenshots[0]?.dataUrl;
   const offline = settings.offline;
-  const repo = parseGitHubRepo(settings.github.repo);
+  const targets = resolveTargetsForUrl(settings, draft.bundle.environment.url);
+  const activeRepo = selectedRepo || targets.githubRepo;
+  const activeTeamId = selectedTeamId || targets.linearTeamId;
+  const activeTeamName = targets.linearTeamChoices.find((t) => t.id === activeTeamId)?.name || targets.linearTeamName || 'chosen';
+  const repo = parseGitHubRepo(activeRepo);
   const githubReady = !offline && !!repo && !!settings.github.token;
-  const linearReady = !offline && !!settings.linear.apiKey && !!settings.linear.teamId;
+  const linearReady = !offline && !!settings.linear.apiKey && !!activeTeamId;
   const isPublicRepo = !!repoInfo && 'private' in repoInfo && !repoInfo.private;
+  const fingerprint = `${title.trim()}|${description.trim()}|${maskRules.join(',')}|${shot?.dataUrl.length ?? 0}`;
 
   const ruleCounts = new Map<string, number>();
   for (const f of findings) ruleCounts.set(f.rule, (ruleCounts.get(f.rule) ?? 0) + 1);
@@ -135,6 +162,7 @@ function Review(): ReactNode {
       const b = final();
       const fileName = reportFileName(b);
       const issue = draftIssue(b, { reportFileName: fileName });
+      const reusable = pendingGist && pendingGist.fingerprint === fingerprint ? pendingGist.gist : undefined;
       const res = await sendReportToGitHub({
         token: settings.github.token,
         apiBase: settings.github.apiBase,
@@ -143,7 +171,9 @@ function Review(): ReactNode {
         issue: { title: title.trim() || issue.title, body: issue.body, labels: issue.labels },
         report: { filename: fileName, html: buildReportHtml(b) },
         attachAs: settings.github.attachAs,
+        ...(reusable ? { existingGist: reusable } : {}),
       });
+      setPendingGist(undefined);
       if (settings.github.attachAs === 'none') saveFile(fileName, buildReportHtml(b), 'text/html');
       setResult({
         tone: 'good',
@@ -151,9 +181,38 @@ function Review(): ReactNode {
         link: res.issueUrl,
       });
     } catch (err) {
+      if (err instanceof IntegrationError && err.details?.gistId && err.details?.gistUrl && err.details?.gistRawUrl) {
+        setPendingGist({
+          gist: {
+            id: String(err.details.gistId),
+            htmlUrl: String(err.details.gistUrl),
+            rawUrl: String(err.details.gistRawUrl),
+          },
+          fingerprint,
+        });
+      }
       setResult({ tone: 'bad', text: errorText(err) });
     } finally {
       setBusy(undefined);
+    }
+  };
+
+  const removePendingGist = async () => {
+    if (!pendingGist) return;
+    setDeletingGist(true);
+    try {
+      await deleteSecretGist({
+        token: settings.github.token,
+        apiBase: settings.github.apiBase,
+        offline: async () => (await loadSettings()).offline,
+        gistId: pendingGist.gist.id,
+      });
+      setPendingGist(undefined);
+      setResult({ tone: 'info', text: 'Deleted the unused secret gist.' });
+    } catch (err) {
+      setResult({ tone: 'bad', text: errorText(err) });
+    } finally {
+      setDeletingGist(false);
     }
   };
 
@@ -168,7 +227,7 @@ function Review(): ReactNode {
         apiKey: settings.linear.apiKey,
         endpoint: settings.linear.endpoint,
         offline: async () => (await loadSettings()).offline,
-        teamId: settings.linear.teamId,
+        teamId: activeTeamId,
         issue: { title: title.trim() || issue.title, body: issue.body },
         report: { filename: fileName, html: buildReportHtml(b) },
       });
@@ -279,12 +338,36 @@ function Review(): ReactNode {
                       <div className="text-sm font-medium">GitHub issue</div>
                       {githubReady ? (
                         <>
+                          {targets.githubRepoChoices.length > 1 ? (
+                            <select
+                              aria-label="Choose GitHub repository"
+                              data-testid="review-github-repo"
+                              className="mt-1 w-full rounded-md border border-slate-300 bg-white p-1.5 text-xs dark:border-slate-700 dark:bg-slate-900"
+                              value={activeRepo}
+                              onChange={(e) => setSelectedRepo(e.target.value)}
+                            >
+                              {targets.githubRepoChoices.map((choice) => (
+                                <option key={choice} value={choice}>
+                                  {choice}
+                                </option>
+                              ))}
+                            </select>
+                          ) : null}
                           <p className="text-xs text-slate-500" data-testid="github-target">
-                            Goes to {repo!.owner}/{repo!.repo}.{' '}
+                            Goes to {repo!.owner}/{repo!.repo}
+                            {targets.matchedSite && activeRepo === targets.githubRepo ? ` (matched ${targets.matchedSite})` : ''}.{' '}
                             {repoInfo && 'private' in repoInfo ? (repoInfo.private ? 'Only people with access to this private repository can see it.' : 'This repository is public: anyone can see the issue.') : null}
                             {repoInfo && 'error' in repoInfo ? repoInfo.error : null}
                           </p>
                           {settings.github.attachAs === 'gist' ? <p className="text-xs text-amber-700 dark:text-amber-300">{GIST_WARNING}</p> : null}
+                          {pendingGist ? (
+                            <div className="mt-1 flex flex-wrap items-center justify-between gap-2 rounded border border-amber-300 bg-amber-50 px-2 py-1 text-xs text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
+                              <span>{pendingGist.fingerprint === fingerprint ? 'The report gist is already uploaded and will be reused if you retry.' : 'An older report gist is still uploaded.'}</span>
+                              <Button size="sm" variant="ghost" data-testid="delete-gist" isLoading={deletingGist} disabled={deletingGist || !!busy} onClick={() => void removePendingGist()}>
+                                Delete unused gist
+                              </Button>
+                            </div>
+                          ) : null}
                           {isPublicRepo ? (
                             <label className="mt-1 flex items-center gap-2 text-xs">
                               <input type="checkbox" checked={confirmPublic} onChange={(e) => setConfirmPublic(e.target.checked)} data-testid="confirm-public" />
@@ -303,7 +386,22 @@ function Review(): ReactNode {
                       <div className="text-sm font-medium">Linear issue</div>
                       {linearReady ? (
                         <>
-                          <p className="text-xs text-slate-500" data-testid="linear-target">Goes to the {settings.linear.teamName || 'chosen'} team in your Linear workspace, with the report file attached.</p>
+                          {targets.linearTeamChoices.length > 1 ? (
+                            <select
+                              aria-label="Choose Linear team"
+                              data-testid="review-linear-team"
+                              className="mt-1 w-full rounded-md border border-slate-300 bg-white p-1.5 text-xs dark:border-slate-700 dark:bg-slate-900"
+                              value={activeTeamId}
+                              onChange={(e) => setSelectedTeamId(e.target.value)}
+                            >
+                              {targets.linearTeamChoices.map((choice) => (
+                                <option key={choice.id} value={choice.id}>
+                                  {choice.name}
+                                </option>
+                              ))}
+                            </select>
+                          ) : null}
+                          <p className="text-xs text-slate-500" data-testid="linear-target">Goes to the {activeTeamName} team in your Linear workspace, with the report file attached.</p>
                           <Button className="mt-2 w-full" variant="outline" isLoading={busy === 'linear'} disabled={!!busy} onClick={() => void sendLinear()} data-testid="send-linear">
                             Create Linear issue
                           </Button>

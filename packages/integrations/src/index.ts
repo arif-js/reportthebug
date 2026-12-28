@@ -9,6 +9,7 @@ export {
   GITHUB_TITLE_LIMIT,
   createGitHubIssue,
   createSecretGist,
+  deleteSecretGist,
   parseGitHubRepo,
   sendReportToGitHub,
   verifyGitHub,
