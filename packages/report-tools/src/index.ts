@@ -1,9 +1,10 @@
-export { EMBED_ID, EMBED_TYPE, detectFormat, extractEmbedded, loadReport, type ReportFormat } from './load.js';
+export { EMBED_ID, EMBED_TYPE, detectFormat, extractEmbedded, loadReport, readReportFile, type LoadedReportFile, type ReportFormat } from './load.js';
 export { formatFrame, mapFrames, parseStack, type MappedFrame, type SourceMapLoader, type StackFrame } from './stack.js';
 export {
   findSuspects,
   getErrors,
   getFailedRequests,
+  getReproSteps,
   getTimeline,
   likelyArea,
   stepBefore,
@@ -11,6 +12,8 @@ export {
   type ReportError,
   type ReportRequest,
   type ReportSummary,
+  type ReproStep,
+  type ReproStepsResult,
   type Suspect,
   type TimelineRow,
 } from './analyze.js';

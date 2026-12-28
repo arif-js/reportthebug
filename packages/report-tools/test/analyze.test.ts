@@ -4,7 +4,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { encodeBundleInline, encodeBundleZip } from 'reportthebug-capture-core';
-import { EMBED_ID, findSuspects, getErrors, getFailedRequests, getTimeline, likelyArea, loadReport, mapFrames, parseStack, summarize, toMarkdown } from '../src/index.js';
+import { EMBED_ID, findSuspects, getErrors, getFailedRequests, getReproSteps, getTimeline, likelyArea, loadReport, mapFrames, parseStack, summarize, toMarkdown } from '../src/index.js';
 import { knownReport } from './fixture.js';
 
 describe('report analysis', () => {
@@ -41,6 +41,29 @@ describe('report analysis', () => {
   it('returns the timeline around the first error', () => {
     const rows = getTimeline(knownReport(), { around: 'first-error', windowMs: 200 });
     expect(rows.map((r) => r.kind)).toEqual(['step', 'network', 'console', 'console']);
+  });
+
+  it('builds structured reproduction steps with locators, envVar names, and firstErrorAfter', () => {
+    const repro = getReproSteps(knownReport());
+    expect(repro.hasMaskedInputs).toBe(true);
+    expect(repro.firstErrorStepIndex).toBe(2);
+    expect(repro.firstErrorSummary).toContain("reading 'discount'");
+    expect(repro.steps).toHaveLength(2);
+    expect(repro.steps[0]).toMatchObject({
+      index: 1,
+      type: 'input',
+      value: '[masked]',
+      masked: true,
+      envVar: 'TEST_COUPON_CODE',
+      locatorText: 'textbox “Coupon code”',
+    });
+    expect(repro.steps[1]).toMatchObject({
+      index: 2,
+      type: 'click',
+      locator: { kind: 'testid', value: 'apply-coupon' },
+      locatorText: '[data-testid=apply-coupon]',
+      firstErrorAfter: true,
+    });
   });
 
   it('opens a report from HTML, zip and JSON', () => {

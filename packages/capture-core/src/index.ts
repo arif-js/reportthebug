@@ -45,6 +45,15 @@ export {
   encodeBundleInline,
   encodeBundleZip,
 } from './bundle-io.js';
+export {
+  EMBED_ID,
+  EMBED_TYPE,
+  detectFormat,
+  extractEmbedded,
+  readReportFile,
+  type LoadedReportFile,
+  type ReportFormat,
+} from './report-io.js';
 export { createBridgeSender, listenBridge } from './bridge.js';
 export { startCapture, type CaptureHandle, type CaptureOptions } from './capture.js';
 export { approxSize, makeId, now } from './util.js';

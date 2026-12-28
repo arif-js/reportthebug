@@ -48,6 +48,12 @@ describe('test 17 over real stdio: the built CLI', () => {
     }
     const shot = await callTool(client, 'get_screenshot', { report: 'coupon.html' });
     expect(shot.result.content.some((c) => c.type === 'image')).toBe(true);
+    const { prompts } = await client.listPrompts();
+    expect(prompts.map((p) => p.name)).toContain('fix_this_bug');
+    const prompt = await client.getPrompt({ name: 'fix_this_bug', arguments: { report: 'coupon.html' } });
+    const promptText = prompt.messages.map((m) => (m.content.type === 'text' ? m.content.text : '')).join('\n');
+    expect(promptText).toContain('get_repro_steps');
+    expect(promptText).toContain('test_from_report');
   });
 
   it('can be pointed at another folder with --dir', async () => {

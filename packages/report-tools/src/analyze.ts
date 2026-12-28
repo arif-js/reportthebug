@@ -3,7 +3,10 @@
  * failed or slow requests, the timeline around a moment and a ranked list of suspects.
  */
 import {
+  MASKED_VALUE,
+  bestLocator,
   buildTimeline,
+  describeLocator,
   describeRequest,
   describeStep,
   firstLine,
@@ -12,6 +15,7 @@ import {
   shortUrl,
   type Bundle,
   type ConsoleEntry,
+  type Locator,
   type NetworkEntry,
   type Step,
   type TimelineItem,
@@ -336,6 +340,104 @@ function findSuspectsLite(bundle: Bundle): ReportSummary['likelyArea'] {
   if (failed.length) return 'frontend';
   if (bundle.layoutIssues.length || bundle.layoutShifts.some((l) => l.value >= 0.1)) return 'layout';
   return 'unknown';
+}
+
+export interface ReproStep {
+  index: number;
+  id: string;
+  atSeconds: number;
+  type: Step['type'];
+  action: string;
+  url: string;
+  locator?: Locator;
+  locatorText?: string;
+  value?: string;
+  masked?: boolean;
+  envVar?: string;
+  key?: string;
+  scroll?: { x: number; y: number };
+  firstErrorAfter?: boolean;
+}
+
+export interface ReproStepsResult {
+  startUrl: string;
+  steps: ReproStep[];
+  firstErrorStepIndex?: number;
+  firstErrorSummary?: string;
+  hasMaskedInputs: boolean;
+}
+
+function envVarForStep(step: Step, maskedIndex: number): string {
+  const loc = step.target?.locators.length ? bestLocator(step.target.locators) : undefined;
+  const raw = loc ? (loc.kind === 'role' ? loc.name ?? '' : loc.value) : '';
+  const hint = raw
+    .replace(/[^a-zA-Z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .toUpperCase()
+    .slice(0, 27);
+  return hint ? `TEST_${hint}` : `TEST_INPUT_${maskedIndex}`;
+}
+
+/**
+ * Returns numbered reproduction steps with each element's best locator, masked input placeholders
+ * paired with suggested environment variable names, and marks the step before the first error.
+ */
+export function getReproSteps(bundle: Bundle): ReproStepsResult {
+  const errors = errorsOf(bundle);
+  const uncaught = errors.find((e) => e.source !== 'console');
+  const firstErr = uncaught ?? errors[0];
+  const firstFailed = bundle.network.find(isFailedRequest);
+  const firstProblemT = firstErr ? firstErr.t : firstFailed?.t;
+  const errStep = firstProblemT !== undefined ? stepBefore(bundle, firstProblemT) : undefined;
+
+  let maskedCount = 0;
+  let firstErrorStepIndex: number | undefined;
+
+  const steps: ReproStep[] = bundle.steps.map((step, i) => {
+    const index = i + 1;
+    const locator = step.target?.locators.length ? bestLocator(step.target.locators) : undefined;
+    const locatorText = locator ? describeLocator(locator) : undefined;
+    const isErrorStep = !!errStep && step.id === errStep.id;
+    if (isErrorStep) firstErrorStepIndex = index;
+
+    let value: string | undefined;
+    let masked: boolean | undefined;
+    let envVar: string | undefined;
+    if (step.masked) {
+      maskedCount++;
+      value = MASKED_VALUE;
+      masked = true;
+      envVar = envVarForStep(step, maskedCount);
+    } else if (step.value !== undefined) {
+      value = step.value;
+    }
+
+    return {
+      index,
+      id: step.id,
+      atSeconds: rel(bundle, step.t),
+      type: step.type,
+      action: describeStep(step),
+      url: step.url,
+      ...(locator ? { locator } : {}),
+      ...(locatorText ? { locatorText } : {}),
+      ...(value !== undefined ? { value } : {}),
+      ...(masked ? { masked: true } : {}),
+      ...(envVar ? { envVar } : {}),
+      ...(step.key ? { key: step.key } : {}),
+      ...(step.scroll ? { scroll: step.scroll } : {}),
+      ...(isErrorStep ? { firstErrorAfter: true } : {}),
+    };
+  });
+
+  const firstErrorSummary = firstErr ? shortError(firstErr.message) : firstFailed ? describeRequest(firstFailed) : undefined;
+  return {
+    startUrl: bundle.steps[0]?.url ?? bundle.environment.url,
+    steps,
+    ...(firstErrorStepIndex !== undefined ? { firstErrorStepIndex } : {}),
+    ...(firstErrorSummary ? { firstErrorSummary } : {}),
+    hasMaskedInputs: maskedCount > 0,
+  };
 }
 
 export type { ConsoleEntry, NetworkEntry };

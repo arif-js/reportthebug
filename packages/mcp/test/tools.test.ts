@@ -25,7 +25,7 @@ describe('test 17: every MCP tool answers on HTML, zip and JSON reports', () => 
     await session.close();
   });
 
-  it('lists the eight tools, all read only', async () => {
+  it('lists the nine tools, all read only', async () => {
     const { tools } = await session.client.listTools();
     expect(tools.map((t) => t.name).sort()).toEqual([...ALL_TOOLS].sort());
     for (const tool of tools) {
@@ -179,6 +179,30 @@ describe('test 17: every MCP tool answers on HTML, zip and JSON reports', () => 
     const { result, json } = await session.call('get_report_summary', { report: 'missing.html' });
     expect(result.isError).toBe(true);
     expect(String(json.error)).toMatch(/No report found/);
+  });
+
+  it('v2 test 15: get_repro_steps returns ordered steps with locators, envVar names, and error mark', async () => {
+    const { json, result } = await session.call('get_repro_steps', { report: files.html });
+    expect(result.isError).toBeFalsy();
+    expect(json.firstErrorStepIndex).toBe(2);
+    expect(json.hasMaskedInputs).toBe(true);
+    const steps = json.steps as Array<Record<string, unknown>>;
+    expect(steps).toHaveLength(2);
+    expect(steps[0]).toMatchObject({ index: 1, type: 'input', value: '[masked]', masked: true, envVar: 'TEST_COUPON_CODE' });
+    expect(steps[1]).toMatchObject({ index: 2, type: 'click', firstErrorAfter: true, locator: { kind: 'testid', value: 'apply-coupon' } });
+    expect(json.note).toBe(NOTE);
+  });
+
+  it('v2 test 16: lists and builds the fix_this_bug prompt in the right tool order', async () => {
+    const { prompts } = await session.client.listPrompts();
+    expect(prompts.map((p) => p.name)).toContain('fix_this_bug');
+    const prompt = await session.client.getPrompt({ name: 'fix_this_bug', arguments: { report: 'coupon.html', repoRoot: dir } });
+    const text = prompt.messages.map((m) => (m.content.type === 'text' ? m.content.text : '')).join('\n');
+    const order = ['get_report_summary', 'find_suspects', 'get_errors', 'get_failed_requests', 'get_repro_steps', 'get_timeline', 'test_from_report'];
+    const positions = order.map((name) => text.indexOf(name));
+    positions.forEach((pos, idx) => expect(pos, order[idx]).toBeGreaterThan(-1));
+    for (let i = 1; i < positions.length; i++) expect(positions[i]!).toBeGreaterThan(positions[i - 1]!);
+    expect(text).toContain(NOTE);
   });
 
   it('discovers reportthebug-* files in Downloads safely and supports extraDirs', async () => {

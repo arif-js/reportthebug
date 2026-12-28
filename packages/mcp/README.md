@@ -153,11 +153,18 @@ Every tool except `list_reports` takes `report`: a file path (relative paths sta
 | `list_reports` | `folder?`, `limit?` (default 50, max 200), `includeDownloads?` (default false) | Reports in the folder, newest first: path, id, title, page URL, created date, error count, failed request count. It searches 2 levels deep and skips `node_modules` and `.git`. Set `includeDownloads: true` to also check Downloads for `reportthebug-*` files. Files that cannot be read are listed with an `error` note. |
 | `get_report_summary` | `report` | The whole picture in one call: page, browser, OS, viewport, steps, error and request counts, likely area (frontend, backend or layout), screenshots and what was not captured. |
 | `get_errors` | `report`, `repoRoot?` (default the working folder), `limit?` (max 50) | Console and uncaught errors with stack frames. Minified frames are mapped to the original file, line and code snippet with source maps found under `repoRoot`. Each error has the step right before it. |
-| `get_failed_requests` | `report`, `includeSlow?` (default true), `slowMs?` (default 2000), `limit?` (max 50) | Failed and slow requests with method, URL, status, timing, the step before each and masked bodies. |
+| `get_failed_requests` | `report`, `includeSlow?` (default true), `slowMs?` (default 2000), `limit?` (max 50) | Failed and slow requests (including HTTP 200 GraphQL errors) with method, URL, status, timing, the step before each and masked bodies. |
+| `get_repro_steps` | `report`, `limit?` (max 50) | Numbered steps to reproduce with each element's best locator, page URL, masked input placeholders with suggested environment variable names, and a mark on the step where the first error happened. |
 | `get_timeline` | `report`, `around?` (seconds, an item id or `"first-error"`), `windowSeconds?` (default 10), `limit?` (max 200) | Steps, console lines, requests, layout shifts and screenshots in time order, around a moment if you pass one. |
 | `get_screenshot` | `report`, `at?` (seconds), `index?` | The screen at a moment, as an MCP image. `at` picks the latest screenshot at or before that time, `index` picks by position. Default: the last one. |
 | `find_suspects` | `report`, `limit?` (max 20) | A ranked list of likely causes with reasons, made by plain rules, no AI: the first uncaught error, the failed request just before it, layout shifts and more. Each suspect lists the ids of the items behind it. |
 | `draft_issue` | `report` | An issue draft: `title`, Markdown `body` and `labels`, with `posted: false`. It does not post anything. |
+
+## Prompts
+
+| Prompt | Arguments | What it does |
+| --- | --- | --- |
+| `fix_this_bug` | `report?`, `repoRoot?` | Guides an agent through `get_report_summary`, `find_suspects`, `get_errors`, `get_failed_requests`, `get_repro_steps`, `get_timeline`, fixing the code, and handing the report to clickspec's `test_from_report` tool (when installed) to add a regression test. |
 
 Long lists are cut to keep answers small: 50 errors (10 frames each), 50 requests, 200 timeline rows, 50 steps and 20 suspects. When something is cut, the answer says so with `truncated: true` and a `total`.
 

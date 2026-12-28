@@ -54,6 +54,7 @@ describe('test 19: masked values stay masked in every MCP answer', () => {
         ['get_report_summary', { report: file }],
         ['get_errors', { report: file, repoRoot: dir }],
         ['get_failed_requests', { report: file }],
+        ['get_repro_steps', { report: file }],
         ['get_timeline', { report: file }],
         ['get_timeline', { report: file, around: 'first-error' }],
         ['get_screenshot', { report: file }],

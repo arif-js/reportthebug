@@ -42,4 +42,4 @@ export async function callTool(client: Client, name: string, args: Record<string
   return { result, json, text: texts.join('\n') };
 }
 
-export const ALL_TOOLS = ['list_reports', 'get_report_summary', 'get_errors', 'get_failed_requests', 'get_timeline', 'get_screenshot', 'find_suspects', 'draft_issue'];
+export const ALL_TOOLS = ['list_reports', 'get_report_summary', 'get_errors', 'get_failed_requests', 'get_repro_steps', 'get_timeline', 'get_screenshot', 'find_suspects', 'draft_issue'];
